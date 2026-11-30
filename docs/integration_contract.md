@@ -918,3 +918,107 @@ Operational state is maintained in memory.
 Automated verification currently uses mock operational agents.
 
 The system is intended exclusively for academic simulation.
+
+---
+
+# Version 0.4 - Dynamic Replanning
+
+## Operational Update Interface
+
+Operational agents submit unsolicited STATUS_UPDATE
+messages through:
+
+    results = await commander.process_update(message)
+
+Messages must originate from registered agents with
+matching identities, agent types and task types.
+
+Supported payload actions:
+
+- road_closed: origin, destination
+- road_opened: origin, destination
+- hazard_changed: hazard_status, safe_zones
+- reservation_revoked: reservation_id
+- agent_status: status
+
+Road segments are directed edges.
+
+Hospital reservation revocation must identify the
+original case, patient and conversation.
+
+Exact duplicate messages are ignored.
+Conflicting duplicate message identifiers are rejected.
+
+## Automatic Replanning
+
+The Commander assesses confirmed response plans
+after accepting an operational update.
+
+When an initial response plan becomes invalid:
+
+1. Invalidate the existing plan.
+2. Recover all potentially held resources.
+3. Block replacement if resource recovery is uncertain.
+4. Request fresh proposals.
+5. Evaluate mandatory constraints.
+6. Rank eligible response plans.
+7. Secure the required commitments.
+
+Known road closures remain enforced during replacement
+plan selection and bundle confirmation.
+
+## Explicit Recovery Interface
+
+    result = await commander.replan_patient(
+        case_id,
+        patient_id,
+    )
+
+This interface supports retrying recovery after a
+failed release or renewed environmental clearance.
+
+Replanning outcomes:
+
+- unchanged
+- replanned
+- blocked
+- recovery_required
+- manual_required
+
+## Replanning Metrics
+
+The system records:
+
+- Original and replacement plan identifiers
+- Replanning outcome
+- Rejection or recovery reason
+- Elapsed real processing time
+- Attempted replacement plan identifiers
+- Unresolved resource commitments
+
+Relevant trace events:
+
+- replanning_started
+- plan_invalidated
+- replanning_completed
+- replanning_failed
+
+## Concurrency and Limitations
+
+Initial planning, operational update processing and
+replanning use a shared DecisionEngine lock.
+
+Agents must submit operational updates outside their
+current handle_message exchange to avoid lock reentry.
+
+Updates are processed in arrival order and stored in
+memory. Transport-level authentication, durable event
+storage and out-of-order event reconciliation are not
+implemented.
+
+Automatic replanning is limited to initial response
+plans before patient extraction. In-progress patient
+custody and transport recovery require separate handling.
+
+The system remains an academic simulation.
+

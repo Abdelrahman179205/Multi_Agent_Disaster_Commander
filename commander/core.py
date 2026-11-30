@@ -9,6 +9,8 @@ from commander.task_manager import TaskManager
 from commander.trace import EventTrace, EventType
 from commander.router import MessageRouter
 from commander.decision import DecisionEngine, DecisionResult
+from common.messages import AgentMessage
+from commander.replanning import ReplanningEngine, ReplanResult
 
 
 class Commander:
@@ -42,6 +44,7 @@ class Commander:
                                     commander_id=self.agent_id)
         self.decision = DecisionEngine(self.registry, self.state, self.router,
                                        self.trace, self.agent_id)
+        self.replanning = ReplanningEngine(self.decision)
 
     def register_agent(self, agent: BaseAgent) -> None:
         if agent.agent_id == self.agent_id:
@@ -142,6 +145,14 @@ class Commander:
                                  timeout: float | None = None) -> DecisionResult:
         """Negotiate, rank and secure an initial plan, without starting execution."""
         return await self.decision.coordinate(case_id, patient_id, timeout=timeout)
+
+    async def process_update(self, message: AgentMessage, *,
+                             timeout: float | None = None) -> list[ReplanResult]:
+        return await self.replanning.process_update(message, timeout=timeout)
+
+    async def replan_patient(self, case_id: str, patient_id: str, *,
+                             timeout: float | None = None) -> ReplanResult:
+        return await self.replanning.replan(case_id, patient_id, timeout=timeout)
 
     def snapshot(self) -> dict:
         return {

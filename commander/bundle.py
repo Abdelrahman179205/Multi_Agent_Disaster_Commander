@@ -8,6 +8,7 @@ from commander.commitment_manager import CommitmentManager
 from commander.constraints import ConstraintValidator
 from commander.state import OperationalState
 from commander.trace import EventTrace, EventType
+from commander.updates import OperationalUpdates
 
 
 @dataclass(frozen=True)
@@ -29,11 +30,13 @@ class BundleManager:
     """Secure a stored plan, or compensate for every possibly held resource."""
 
     def __init__(self, state: OperationalState, validator: ConstraintValidator,
-                 commitments: CommitmentManager, trace: EventTrace) -> None:
+                 commitments: CommitmentManager, trace: EventTrace,
+                 updates: OperationalUpdates | None = None) -> None:
         self.state = state
         self.validator = validator
         self.commitments = commitments
         self.trace = trace
+        self.updates = updates
 
     def _record(self, event_type: EventType, plan: ResponsePlan, description: str,
                 **details) -> None:
@@ -43,6 +46,8 @@ class BundleManager:
 
     def violations(self, plan: ResponsePlan, *, allow_owned_busy: bool = False) -> tuple[str, ...]:
         violations = self.validator.validate(plan).violations
+        if self.updates is not None:
+            violations += self.updates.violations(plan)
         if not allow_owned_busy:
             return violations
         # An agent may mark itself BUSY after accepting this very plan.
