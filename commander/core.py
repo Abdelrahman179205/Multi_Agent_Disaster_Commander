@@ -14,6 +14,7 @@ from commander.registry import AgentRegistry
 from commander.state import OperationalState
 from commander.task_manager import TaskManager
 from commander.trace import EventTrace, EventType
+from commander.router import MessageRouter
 
 
 class Commander:
@@ -71,7 +72,15 @@ class Commander:
         self.tasks = TaskManager()
         self.trace = EventTrace()
 
+        self.router = MessageRouter(
+            registry=self.registry,
+            trace=self.trace,
+            commander_id=self.agent_id,
+        )
+
+    # ==================================================
     # Agent management
+    # ==================================================
 
     def register_agent(self, agent: BaseAgent) -> None:
 
@@ -119,7 +128,9 @@ class Commander:
             },
         )
 
+    # ==================================================
     # Incident management
+    # ==================================================
 
     def add_incident(
         self,
@@ -183,7 +194,9 @@ class Commander:
             location,
         )
 
+    # ==================================================
     # Patient state management
+    # ==================================================
 
     def update_patient(
         self,
@@ -217,7 +230,9 @@ class Commander:
 
         return patient
 
+    # ==================================================
     # Task management
+    # ==================================================
 
     def create_task(
         self,
@@ -336,7 +351,9 @@ class Commander:
 
         return task
 
+    # ==================================================
     # Unified system snapshot
+    # ==================================================
 
     def snapshot(self) -> dict:
 

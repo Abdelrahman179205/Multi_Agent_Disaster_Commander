@@ -359,3 +359,420 @@ The initial simulation contains:
 
 This is an academic simulation, not a real-world
 emergency dispatch or medical decision system.
+
+---
+
+# Version 0.2 - Agent Communication Protocol
+
+## 1. Communication Architecture
+
+The Commander coordinates independent operational agents
+through an asynchronous, in-process message router.
+
+All operational agents must inherit from BaseAgent and
+implement:
+
+    async def handle_message(self, message: AgentMessage) -> AgentMessage
+
+Agents maintain their own operational state and respond
+using the shared AgentMessage model.
+
+Use BaseAgent.create_reply() to preserve message
+correlation and communication identifiers.
+
+The default communication timeout is five real seconds.
+Operational ETA values are expressed in simulated minutes.
+
+## 2. Message Correlation
+
+Every response must preserve the request's:
+
+- case_id
+- conversation_id
+- patient_id
+- task_id
+- task
+
+The response must have its own message_id.
+
+The in_reply_to field must equal the original request's
+message_id.
+
+The sender and recipient identities must be reversed
+correctly when constructing a reply.
+
+Invalid responses are rejected by the MessageRouter.
+
+## 3. Supported Message Exchanges
+
+REQUEST_FOR_PROPOSALS:
+- PROPOSE
+- REFUSE
+- FAILURE
+
+ACCEPT:
+- ACCEPT
+- REFUSE
+- FAILURE
+
+INFORM:
+- ACCEPT
+- REFUSE
+- FAILURE
+- STATUS_UPDATE
+
+A valid refusal is not a communication failure.
+
+Timeouts, invalid replies and agent exceptions are
+recorded in the event trace.
+
+## 4. Negotiation Process
+
+The Commander initiates negotiation only when the
+patient's location is cleared for rescue.
+
+Each negotiation receives a unique conversation_id.
+
+Stage 1 requests proposals from:
+
+- Rescue agents
+- Emergency vehicle agents
+- Hospital agents
+
+Stage 2 requests route proposals for eligible
+ambulance-hospital combinations.
+
+Requests to different agents are concurrent.
+
+Requests to the same agent are sequential within
+a negotiation batch.
+
+All proposals belonging to a negotiation must share
+the same case, patient and conversation identifiers.
+
+## 5. Proposal Request Payload
+
+Initial proposal requests contain:
+
+    {
+        "patient_priority": "critical",
+        "pickup_location": "ZONE-A"
+    }
+
+Route requests additionally contain:
+
+    {
+        "vehicle_id": "AMB-01",
+        "vehicle_location": "STATION-A",
+        "hospital_id": "HOSP-01",
+        "hospital_location": "HOSPITAL-A"
+    }
+
+Route proposals must match the requested vehicle
+and hospital identifiers.
+
+## 6. Proposal Response Format
+
+Successful proposals use MessageType.PROPOSE.
+
+The payload must contain:
+
+    {
+        "proposal": proposal.model_dump(mode="json")
+    }
+
+Every proposal must contain:
+
+- proposal_id
+- case_id
+- patient_id
+- conversation_id
+- agent_id
+
+The proposal identity must match the enclosing message.
+
+The Commander rejects malformed, inconsistent and
+duplicate proposal identifiers.
+
+When the message includes a capacity field, it must
+match the corresponding hospital or vehicle proposal.
+
+## 7. Rescue Proposal
+
+Agent type: rescue
+
+Task: patient_extraction
+
+Model: RescueProposal
+
+Required operational fields:
+
+- ready: boolean
+- extraction_eta: non-negative simulated minutes
+
+The rescue agent must not begin extraction before
+the required safety and execution authorization.
+
+## 8. Emergency Vehicle Proposal
+
+Agent type: emergency_vehicle
+
+Task: patient_transport
+
+Model: VehicleProposal
+
+Operational fields:
+
+- available: boolean
+- location: string
+- capacity: non-negative integer
+
+The ambulance must not begin patient transportation
+before the patient is ready and execution is authorized.
+
+## 9. Hospital Proposal
+
+Agent type: hospital
+
+Task: hospital_reservation
+
+Model: HospitalProposal
+
+Operational fields:
+
+- available_beds: non-negative integer
+- suitable: boolean
+- location: string
+
+A proposal does not reserve a hospital bed.
+
+Zero available beds is structurally valid information,
+but the proposal is not eligible for plan selection.
+
+## 10. Road Traffic Proposal
+
+Agent type: road_traffic
+
+Task: route_planning
+
+Model: RouteProposal
+
+Operational fields:
+
+- vehicle_id
+- hospital_id
+- pickup_route
+- transport_route
+- pickup_eta
+- transport_eta
+- feasible
+
+Routes are represented as ordered lists of locations.
+
+Route ETA values must be non-negative and finite.
+
+The road agent must account for its current road
+conditions when evaluating candidate routes.
+
+## 11. Commitment Request
+
+After selecting a candidate response plan, the
+Commander can request agent commitments.
+
+Message type: ACCEPT
+
+Payload:
+
+    {
+        "action": "commit",
+        "commitment_id": "<UUID>",
+        "plan_id": "<UUID>",
+        "proposal_id": "<UUID>",
+        "reservation_id": null,
+        "plan": "<serialized ResponsePlan object>"
+    }
+
+The plan field is a JSON object produced by
+ResponsePlan.model_dump(mode="json"), not a JSON string.
+
+Agents must verify resource availability again before
+accepting a commitment.
+
+Receiving a commitment request does not authorize
+physical execution of the task.
+
+## 12. Commitment Acknowledgment
+
+Successful commitment acknowledgment:
+
+Message type: ACCEPT
+
+Payload:
+
+    {
+        "action": "commit",
+        "commitment_id": "<same commitment UUID>",
+        "plan_id": "<same plan UUID>",
+        "proposal_id": "<same proposal UUID>"
+    }
+
+Hospital acknowledgments MUST additionally include:
+
+    {
+        "reservation_id": "BED-001"
+    }
+
+The reservation identifier must be a non-empty string.
+
+Explicit refusal uses MessageType.REFUSE with matching
+acknowledgment identifiers and an optional reason.
+
+A refusal means that no new resource was reserved
+for that commitment.
+
+## 13. Resource Release
+
+Message type: INFORM
+
+Payload action: release
+
+The Commander sends the original commitment_id,
+plan_id and proposal_id.
+
+The remaining payload fields follow the same
+structure as commitment requests.
+
+The agent must release resources associated with
+the specified commitment_id.
+
+A successful release uses MessageType.ACCEPT and
+echoes the acknowledgment identifiers.
+
+The acknowledgment action must be release.
+
+A release request must work even when the Commander
+does not know the reservation_id.
+
+## 14. Idempotency Requirements
+
+Agents must implement the following protections:
+
+- Repeated commitment requests using the same
+  commitment_id must not reserve resources twice.
+
+- Repeated successful hospital acknowledgments must
+  return the original reservation identifier.
+
+- Repeated release requests must remain harmless.
+
+- A release request for an unrecognized commitment
+  must establish that it cannot subsequently be
+  activated by a delayed request for that same ID.
+
+- Delayed commitment requests must not recreate
+  previously released commitments.
+
+Agents must protect their local resources against
+conflicting commitments.
+
+## 15. Commitment Outcomes
+
+The communication protocol distinguishes:
+
+accepted:
+    The agent acknowledged the commitment.
+
+refused:
+    The agent explicitly declined the commitment.
+
+released:
+    The agent confirmed resource release.
+
+unknown:
+    The actual resource state could not be established.
+
+Timeouts and invalid acknowledgments must not be
+interpreted as proof that resources are available.
+
+Unknown resource states require explicit recovery
+before affected resources can safely be reused.
+
+## 16. Safety and Plan Authorization
+
+The Commander must not confirm an operational plan
+unless all required commitments have been accepted
+and hospital capacity has been reserved.
+
+Scene safety, patient readiness and route feasibility
+must be checked before the corresponding operational
+actions are authorized.
+
+The estimated response time is:
+
+    max(extraction_eta, pickup_eta) + transport_eta
+
+This assumes rescue and ambulance travel toward
+the pickup location can proceed in parallel.
+
+The estimate is not a guarantee of execution time.
+
+## 17. Dashboard Integration
+
+The Commander exposes a JSON-compatible snapshot
+containing:
+
+- commander
+- agents
+- incidents
+- proposals
+- plans
+- commitments
+- tasks
+- events
+- latest_sequence
+
+Trace events include ordered sequence numbers,
+timestamps and relevant coordination identifiers.
+
+The EventTrace supports incremental retrieval using
+after_sequence.
+
+The current snapshot is an internal Python interface.
+HTTP endpoints will be introduced during API integration.
+
+## 18. Implementation Status
+
+Implemented and tested:
+
+- Asynchronous message routing
+- Message correlation and validation
+- Communication timeout handling
+- Proposal validation and storage
+- Concurrent proposal negotiation
+- Route candidate collection
+- Individual commitment acknowledgments
+- Individual resource-release exchanges
+- Communication integration with mock agents
+
+Pending:
+
+- Intelligent candidate ranking
+- Automatic bundle confirmation
+- Stored commitment-state updates
+- Automatic rollback and resource quarantine
+- Unsolicited operational updates
+- Dynamic replanning
+- FastAPI endpoints
+- Integration with operational agents and dashboard
+
+Idempotency and resource protection are requirements
+for operational agents. Current tests verify these
+behaviors using mock implementations.
+
+This version clarifies the communication conventions
+and supersedes earlier provisional descriptions of
+proposal, commitment and release message formats.
+
+The system is an academic simulation and is not
+intended for real emergency dispatch.
+
