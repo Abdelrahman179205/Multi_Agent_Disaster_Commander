@@ -776,3 +776,145 @@ proposal, commitment and release message formats.
 The system is an academic simulation and is not
 intended for real emergency dispatch.
 
+
+---
+
+# Version 0.3 - Intelligent Decision-Making
+
+## 1. Commander Entry Point
+
+The initial response coordination workflow is available through:
+
+    result = await commander.coordinate_patient(
+        case_id,
+        patient_id,
+    )
+
+The result is a DecisionResult with one of three statuses:
+
+- confirmed
+- blocked
+- recovery_required
+
+Confirmation secures the required resource commitments.
+It does not authorize physical execution.
+
+## 2. Decision-Making Architecture
+
+The Commander uses:
+
+- Concurrent Contract Net negotiation
+- Compatible proposal combination generation
+- Hard-constraint validation
+- Utility-based plan ranking
+- Automatic commitment management
+- Bundle confirmation and compensating rollback
+
+## 3. Mandatory Constraints
+
+A candidate must satisfy:
+
+- Safe patient location
+- Rescue readiness
+- Vehicle availability and capacity
+- Hospital suitability and capacity
+- Route feasibility
+- Compatible vehicle and hospital identifiers
+- Valid route endpoints
+- Registered and eligible agents
+- Consistent proposal identities
+- Matching case, patient and conversation identifiers
+
+## 4. Utility Function
+
+Estimated total response time:
+
+    ETA = max(extraction_eta, pickup_eta) + transport_eta
+
+Utility:
+
+    U = 1 / (1 + ETA)
+
+The Commander prefers the feasible candidate with the
+lowest estimated response time.
+
+Equal scores use deterministic identifier-based
+tie-breaking.
+
+This optimizes initial coordination for an individual
+patient among the available candidates.
+
+## 5. Commitment Order
+
+The Commander requests commitments in this order:
+
+1. Hospital
+2. Rescue team
+3. Emergency vehicle
+4. Road traffic agent
+
+Hospital capacity is secured first.
+
+The Commander must receive all four acceptances and a
+valid hospital reservation identifier before confirmation.
+
+## 6. Failure Recovery
+
+If any commitment fails:
+
+- Reject the attempted plan.
+- Release all possibly held resources.
+- Preserve uncertainty when release is not confirmed.
+- Attempt the next eligible candidate only after recovery.
+
+Unknown commitment outcomes are represented internally
+using the failed commitment status.
+
+A failed commitment must not be interpreted as a free resource.
+
+## 7. Resource Protection
+
+Rescue teams and emergency vehicles are treated as
+exclusive resources by the Commander.
+
+Hospitals and road agents may support multiple commitments,
+subject to their independent resource constraints.
+
+Agents must implement idempotent commitment and release
+operations using the commitment identifier.
+
+## 8. Concurrency
+
+Initial patient coordination is serialized within one
+DecisionEngine instance.
+
+Proposal requests to independent agents remain concurrent.
+
+A patient cannot have multiple confirmed response plans.
+
+## 9. Event Tracing
+
+Relevant decision events include:
+
+- plan_selected
+- plan_rejected
+- plan_confirmed
+- plan_invalidated
+- commitment_updated
+- failure
+
+The trace records selected plan identifiers, utility scores,
+estimated response times and relevant rejection reasons.
+
+## 10. Current Limitations
+
+Phase 5 implements initial response planning.
+
+Physical task execution, unsolicited operational updates,
+dynamic replanning and HTTP API integration remain pending.
+
+Operational state is maintained in memory.
+
+Automated verification currently uses mock operational agents.
+
+The system is intended exclusively for academic simulation.
