@@ -1,0 +1,141 @@
+trial,scenario,feasible_pair_count,baseline_vehicle,baseline_hospital,baseline_feasible,baseline_violations,baseline_eta_minutes,commander_status,commander_vehicle,commander_hospital,commander_eta_minutes,commander_reason,coordination_ms,attempted_plans,plan_rejected_events,unresolved_commitments,patient_delivered
+1,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.610900004394352,1,0,0,False
+1,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.349399984581396,1,0,0,False
+1,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.889500001212582,1,0,0,False
+1,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.177900017471984,1,0,0,False
+1,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05570001667365432,0,0,0,False
+1,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.4161000037565827,0,0,0,False
+1,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,6.1378999962471426,0,4,0,False
+2,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.899100016104057,1,0,0,False
+2,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.337500010384247,1,0,0,False
+2,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.421399987535551,1,0,0,False
+2,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.882600009907037,1,0,0,False
+2,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.049700000090524554,0,0,0,False
+2,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.622900006826967,0,0,0,False
+2,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.704500013962388,0,4,0,False
+3,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.452400019858032,1,0,0,False
+3,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.29410000005737,1,0,0,False
+3,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.788700001081452,1,0,0,False
+3,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.210100000724196,1,0,0,False
+3,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05040000542066991,0,0,0,False
+3,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.095300005748868,0,0,0,False
+3,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.6896999885793775,0,4,0,False
+4,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.867699991445988,1,0,0,False
+4,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,9.154600003967062,1,0,0,False
+4,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.536999994656071,1,0,0,False
+4,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,9.438099979888648,1,0,0,False
+4,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05190001684240997,0,0,0,False
+4,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.5539000052958727,0,0,0,False
+4,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,7.880999997723848,0,4,0,False
+5,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,16.865599987795576,1,0,0,False
+5,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,13.489000004483387,1,0,0,False
+5,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.990099981427193,1,0,0,False
+5,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.679999999003485,1,0,0,False
+5,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05609999061562121,0,0,0,False
+5,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.324399974895641,0,0,0,False
+5,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,6.618799990974367,0,4,0,False
+6,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.105399996973574,1,0,0,False
+6,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.097600017208606,1,0,0,False
+6,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.046999988844618,1,0,0,False
+6,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.870900008128956,1,0,0,False
+6,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05199998850002885,0,0,0,False
+6,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.119699987815693,0,0,0,False
+6,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.695400002878159,0,4,0,False
+7,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.621399997035041,1,0,0,False
+7,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,9.212300006765872,1,0,0,False
+7,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.941100015770644,1,0,0,False
+7,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.477499999571592,1,0,0,False
+7,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.050300004659220576,0,0,0,False
+7,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.127000014297664,0,0,0,False
+7,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.702000024029985,0,4,0,False
+8,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.354099998949096,1,0,0,False
+8,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,9.899500000756234,1,0,0,False
+8,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.307800024747849,1,0,0,False
+8,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.670999999390915,1,0,0,False
+8,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.04919999628327787,0,0,0,False
+8,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.2287000028882176,0,0,0,False
+8,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.8966999931726605,0,4,0,False
+9,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.24959998903796,1,0,0,False
+9,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.115399978123605,1,0,0,False
+9,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.145799984456971,1,0,0,False
+9,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.68360000802204,1,0,0,False
+9,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05029997555539012,0,0,0,False
+9,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.230399986729026,0,0,0,False
+9,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.671399994753301,0,4,0,False
+10,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.89710001158528,1,0,0,False
+10,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.077200007392094,1,0,0,False
+10,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.740800014697015,1,0,0,False
+10,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.512400003382936,1,0,0,False
+10,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.0515999854542315,0,0,0,False
+10,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.1154999849386513,0,0,0,False
+10,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.6887999817263335,0,4,0,False
+11,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.919100004481152,1,0,0,False
+11,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.364800014533103,1,0,0,False
+11,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.01410000026226,1,0,0,False
+11,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.276700013084337,1,0,0,False
+11,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.050300004659220576,0,0,0,False
+11,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.1139999735169113,0,0,0,False
+11,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.628500017337501,0,4,0,False
+12,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.832900017499924,1,0,0,False
+12,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.101799990981817,1,0,0,False
+12,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.772899997187778,1,0,0,False
+12,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.647200021892786,1,0,0,False
+12,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.04959999932907522,0,0,0,False
+12,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.116299991030246,0,0,0,False
+12,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.687800003215671,0,4,0,False
+13,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.967599995434284,1,0,0,False
+13,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.19779999437742,1,0,0,False
+13,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.85710002714768,1,0,0,False
+13,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.841399987228215,1,0,0,False
+13,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.050700007705017924,0,0,0,False
+13,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.0935999928042293,0,0,0,False
+13,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.619600007776171,0,4,0,False
+14,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.861800004728138,1,0,0,False
+14,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,9.205999987898394,1,0,0,False
+14,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.853700001258403,1,0,0,False
+14,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.626800001366064,1,0,0,False
+14,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.060999998822808266,0,0,0,False
+14,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.131000015651807,0,0,0,False
+14,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.725299997720867,0,4,0,False
+15,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.784099995158613,1,0,0,False
+15,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.764600002905354,1,0,0,False
+15,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.727900003781542,1,0,0,False
+15,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.04960000095889,1,0,0,False
+15,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05099998088553548,0,0,0,False
+15,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.1012000215705484,0,0,0,False
+15,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.636799993226305,0,4,0,False
+16,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,14.913099992554635,1,0,0,False
+16,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.247599995229393,1,0,0,False
+16,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.186300001805648,1,0,0,False
+16,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.9123000032268465,1,0,0,False
+16,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.04980000085197389,0,0,0,False
+16,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.581100008683279,0,0,0,False
+16,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.986300006043166,0,4,0,False
+17,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.914699989371002,1,0,0,False
+17,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.51759998477064,1,0,0,False
+17,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,9.58160002483055,1,0,0,False
+17,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.798300008289516,1,0,0,False
+17,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05069997860118747,0,0,0,False
+17,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.140500000678003,0,0,0,False
+17,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.658000009134412,0,4,0,False
+18,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,10.315699997590855,1,0,0,False
+18,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.750800014240667,1,0,0,False
+18,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.011599981226027,1,0,0,False
+18,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.052999997744337,1,0,0,False
+18,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05040000542066991,0,0,0,False
+18,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.1530000085476786,0,0,0,False
+18,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.670199985615909,0,4,0,False
+19,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.697600005893037,1,0,0,False
+19,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,8.344000001670793,1,0,0,False
+19,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.713800002122298,1,0,0,False
+19,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,7.7148999844212085,1,0,0,False
+19,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.04980000085197389,0,0,0,False
+19,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.1297999774105847,0,0,0,False
+19,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.859099997906014,0,4,0,False
+20,normal,4,AMB-01,HOSP-01,True,,26.0,confirmed,AMB-02,HOSP-01,16.0,,9.78760002180934,1,0,0,False
+20,nearest_hospital_full,2,AMB-01,HOSP-01,False,hospital_full,,confirmed,AMB-02,HOSP-02,17.0,,9.260899998480454,1,0,0,False
+20,nearest_pickup_closed,2,AMB-01,HOSP-01,False,pickup_closed,,confirmed,AMB-02,HOSP-01,16.0,,10.46900000073947,1,0,0,False
+20,nearest_ambulance_failed,2,AMB-01,HOSP-01,False,ambulance_failed,,confirmed,AMB-02,HOSP-01,16.0,,8.831600018311292,1,0,0,False
+20,unsafe_scene,0,AMB-01,HOSP-01,False,unsafe_scene,,blocked,,,,Patient location is not cleared for rescue,0.05169998621568084,0,0,0,False
+20,all_hospitals_full,0,AMB-01,HOSP-01,False,hospital_full,,blocked,,,,No suitable hospital with capacity,2.143099991371855,0,0,0,False
+20,all_pickups_closed,0,AMB-01,HOSP-01,False,pickup_closed,,blocked,,,,road_closed:STATION-AMB-01->ZONE-A,5.729800002882257,0,4,0,False

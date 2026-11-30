@@ -1,0 +1,141 @@
+{
+  "initial_trials": 140,
+  "baseline_feasible_selections": 20,
+  "baseline_infeasible_selections": 120,
+  "commander_confirmed": 80,
+  "commander_blocked": 60,
+  "scenarios_with_feasible_pair_trials": 80,
+  "matched_feasible_trials": 20,
+  "paired_mean_baseline_eta_minutes": 26.0,
+  "paired_mean_commander_eta_minutes": 16.0,
+  "coordination_latency": {
+    "count": 140,
+    "mean_ms": 6.589360000257979,
+    "median_ms": 8.051299999351613,
+    "p95_ms": 10.889500001212582,
+    "min_ms": 0.04919999628327787,
+    "max_ms": 16.865599987795576
+  },
+  "disruption_trials": 100,
+  "correct_disruption_outcomes": 100,
+  "successful_replans": 60,
+  "blocked_disruptions": 20,
+  "recovery_required_disruptions": 20,
+  "successful_replanning_latency": {
+    "count": 60,
+    "mean_ms": 12.598963333584834,
+    "median_ms": 11.870849994011223,
+    "p95_ms": 14.44860000628978,
+    "min_ms": 10.687200003303587,
+    "max_ms": 22.098600020399317
+  },
+  "per_disruption_latency": {
+    "road_closed": {
+      "count": 20,
+      "mean_ms": 13.814495000406168,
+      "median_ms": 13.364850005018525,
+      "p95_ms": 13.98640000843443,
+      "min_ms": 12.853099993662909,
+      "max_ms": 22.098600020399317
+    },
+    "reservation_revoked": {
+      "count": 20,
+      "mean_ms": 12.395274998561945,
+      "median_ms": 11.754000006476417,
+      "p95_ms": 14.44860000628978,
+      "min_ms": 11.24669998534955,
+      "max_ms": 21.926000015810132
+    },
+    "ambulance_failed": {
+      "count": 20,
+      "mean_ms": 11.587120001786388,
+      "median_ms": 11.038349985028617,
+      "p95_ms": 14.175500022247434,
+      "min_ms": 10.687200003303587,
+      "max_ms": 17.876199999591336
+    },
+    "unsafe_scene": {
+      "count": 20,
+      "mean_ms": 2.9215700007625856,
+      "median_ms": 2.718399991863407,
+      "p95_ms": 3.475600009551272,
+      "min_ms": 2.6796000020112842,
+      "max_ms": 5.552399990847334
+    },
+    "release_failed": {
+      "count": 20,
+      "mean_ms": 2.742539999599103,
+      "median_ms": 2.6609000051394105,
+      "p95_ms": 3.3530000073369592,
+      "min_ms": 2.5960999773815274,
+      "max_ms": 3.574500005925074
+    }
+  },
+  "trials_per_scenario": 20,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "scope": "mock agents, initial planning only",
+  "scenario_definitions": [
+    {
+      "name": "normal",
+      "safe": true,
+      "full": [],
+      "failed": [],
+      "closed": []
+    },
+    {
+      "name": "nearest_hospital_full",
+      "safe": true,
+      "full": [
+        "HOSP-01"
+      ],
+      "failed": [],
+      "closed": []
+    },
+    {
+      "name": "nearest_pickup_closed",
+      "safe": true,
+      "full": [],
+      "failed": [],
+      "closed": [
+        "AMB-01"
+      ]
+    },
+    {
+      "name": "nearest_ambulance_failed",
+      "safe": true,
+      "full": [],
+      "failed": [
+        "AMB-01"
+      ],
+      "closed": []
+    },
+    {
+      "name": "unsafe_scene",
+      "safe": false,
+      "full": [],
+      "failed": [],
+      "closed": []
+    },
+    {
+      "name": "all_hospitals_full",
+      "safe": true,
+      "full": [
+        "HOSP-01",
+        "HOSP-02"
+      ],
+      "failed": [],
+      "closed": []
+    },
+    {
+      "name": "all_pickups_closed",
+      "safe": true,
+      "full": [],
+      "failed": [],
+      "closed": [
+        "AMB-01",
+        "AMB-02"
+      ]
+    }
+  ]
+}

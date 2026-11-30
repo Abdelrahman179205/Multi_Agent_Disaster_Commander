@@ -1,0 +1,101 @@
+trial,scenario,status,expected_status,old_vehicle,old_hospital,new_vehicle,new_hospital,old_eta_minutes,new_eta_minutes,replanning_ms,update_wall_ms,old_commitments,old_released,unresolved_commitments,reason
+1,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.98640000843443,15.256399987265468,4,4,0,
+1,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,12.969499977771193,14.863300020806491,4,4,0,
+1,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,14.175500022247434,15.423100005136803,4,4,0,
+1,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.723400015383959,4.06560002011247,4,4,0,Patient location is not cleared for rescue
+1,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.7027000032830983,4.102999984752387,4,3,1,Resource release incomplete
+2,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.15359998261556,14.53459999174811,4,4,0,
+2,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,12.04850000794977,13.363199977902696,4,4,0,
+2,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.539600003743544,12.84549999400042,4,4,0,
+2,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,3.000700002303347,4.2978000128641725,4,4,0,Patient location is not cleared for rescue
+2,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.656399999978021,3.868900006636977,4,3,1,Resource release incomplete
+3,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.625800027512014,14.827200007857755,4,4,0,
+3,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.87350001418963,13.18169999285601,4,4,0,
+3,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.621000012382865,12.873200001195073,4,4,0,
+3,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7282999944873154,4.014599981019273,4,4,0,Patient location is not cleared for rescue
+3,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.654300013091415,3.8754999986849725,4,3,1,Resource release incomplete
+4,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,22.098600020399317,24.001000012503937,4,4,0,
+4,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,21.926000015810132,24.53840000089258,4,4,0,
+4,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,17.876199999591336,19.45620001060888,4,4,0,
+4,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,5.552399990847334,7.167300005676225,4,4,0,Patient location is not cleared for rescue
+4,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,3.574500005925074,6.017100007738918,4,3,1,Resource release incomplete
+5,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.804899994283915,15.348300017649308,4,4,0,
+5,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.72389998100698,13.118700007908046,4,4,0,
+5,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.86449998547323,12.320300011197105,4,4,0,
+5,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.6796000020112842,3.9610000094398856,4,4,0,Patient location is not cleared for rescue
+5,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6926000136882067,3.8807000091765076,4,3,1,Resource release incomplete
+6,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.484299997799098,14.692800003103912,4,4,0,
+6,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.73570001265034,13.242099987110123,4,4,0,
+6,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.752900008810684,12.001900002360344,4,4,0,
+6,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.6802000065799803,3.95000001299195,4,4,0,Patient location is not cleared for rescue
+6,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6654000103008,3.8704000180587173,4,3,1,Resource release incomplete
+7,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.1239999900572,14.32259997818619,4,4,0,
+7,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.942599987378344,13.246299989987165,4,4,0,
+7,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.490900011267513,12.739800004055724,4,4,0,
+7,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.717099996516481,4.002799978479743,4,4,0,Patient location is not cleared for rescue
+7,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.60169999091886,3.8093000184744596,4,3,1,Resource release incomplete
+8,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,12.853099993662909,14.28999999188818,4,4,0,
+8,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,13.187100004870445,14.48720000917092,4,4,0,
+8,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.904299997491762,12.221200013300404,4,4,0,
+8,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7142000035382807,3.9871000044513494,4,4,0,Patient location is not cleared for rescue
+8,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6907999999821186,3.9880000113043934,4,3,1,Resource release incomplete
+9,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.303600018844008,14.489799999864772,4,4,0,
+9,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.910999979590997,13.210700009949505,4,4,0,
+9,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.687200003303587,11.91639999160543,4,4,0,
+9,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7196999872103333,4.00179999996908,4,4,0,Patient location is not cleared for rescue
+9,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6194000092800707,3.7970000121276826,4,3,1,Resource release incomplete
+10,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.938099989900365,15.120900003239512,4,4,0,
+10,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.868199973832816,13.185199990402907,4,4,0,
+10,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.930599994026124,12.184499995782971,4,4,0,
+10,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7197999879717827,4.0139000047929585,4,4,0,Patient location is not cleared for rescue
+10,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.5960999773815274,3.7921000039204955,4,3,1,Resource release incomplete
+11,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.627599983010441,14.962199988076463,4,4,0,
+11,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.39070000499487,12.692499993136153,4,4,0,
+11,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.057999974582344,12.301500013563782,4,4,0,
+11,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.700400014873594,3.9628000231459737,4,4,0,Patient location is not cleared for rescue
+11,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6083999837283045,3.787699999520555,4,3,1,Resource release incomplete
+12,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,12.920799985295162,14.16560000507161,4,4,0,
+12,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.263899999903515,12.564300006488338,4,4,0,
+12,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.776900016935542,12.062599998898804,4,4,0,
+12,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.6845000102184713,3.958199988119304,4,4,0,Patient location is not cleared for rescue
+12,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.602599997771904,3.792600007727742,4,3,1,Resource release incomplete
+13,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.02169999689795,14.211000001523644,4,4,0,
+13,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,14.44860000628978,15.754299995023757,4,4,0,
+13,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.19200000539422,12.43070000782609,4,4,0,
+13,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7076000114902854,3.992700017988682,4,4,0,Patient location is not cleared for rescue
+13,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.7219000039622188,4.037200007587671,4,3,1,Resource release incomplete
+14,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.393900007940829,14.61449998896569,4,4,0,
+14,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.402599979192019,13.441899995086715,4,4,0,
+14,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.426699988078326,12.66770000802353,4,4,0,
+14,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,3.475600009551272,4.745299986097962,4,4,0,Patient location is not cleared for rescue
+14,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.6027999992948025,3.8102000253275037,4,3,1,Resource release incomplete
+15,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.934799993876368,15.163500007474795,4,4,0,
+15,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.24669998534955,12.62910000514239,4,4,0,
+15,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.620999983279034,12.83669998520054,4,4,0,
+15,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7218000032007694,4.180000018095598,4,4,0,Patient location is not cleared for rescue
+15,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.7165999927092344,4.0265999850817025,4,3,1,Resource release incomplete
+16,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.33580000209622,14.530199987348169,4,4,0,
+16,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.322700011078268,12.641599983908236,4,4,0,
+16,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.728499997640029,11.98769998154603,4,4,0,
+16,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.6848000125028193,3.945899981772527,4,4,0,Patient location is not cleared for rescue
+16,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.703500009374693,3.9976999978534877,4,3,1,Resource release incomplete
+17,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,12.876199994934723,14.114299992797896,4,4,0,
+17,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.339500022586435,12.638299987884238,4,4,0,
+17,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.927700001047924,12.20560001092963,4,4,0,
+17,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.7154999843332916,3.9838000084273517,4,4,0,Patient location is not cleared for rescue
+17,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.598899998702109,3.800099977524951,4,3,1,Resource release incomplete
+18,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.040299993008375,14.2381000041496,4,4,0,
+18,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.266899993643165,12.603199982549995,4,4,0,
+18,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.151300015626475,12.39499999792315,4,4,0,
+18,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.765699988231063,4.210899991448969,4,4,0,Patient location is not cleared for rescue
+18,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.8842999890912324,4.073799995239824,4,3,1,Resource release incomplete
+19,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,13.810700009344146,15.004399989265949,4,4,0,
+19,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.772300000302494,13.082399993436411,4,4,0,
+19,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,11.01869999547489,12.592399987624958,4,4,0,
+19,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,2.696400013519451,3.9733000157866627,4,4,0,Patient location is not cleared for rescue
+19,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,2.604899986181408,3.7939999892842025,4,3,1,Resource release incomplete
+20,road_closed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,12.955700018210337,14.168900001095608,4,4,0,
+20,reservation_revoked,replanned,replanned,AMB-01,HOSP-01,AMB-01,HOSP-02,18.0,18.0,11.265600012848154,12.735600001178682,4,4,0,
+20,ambulance_failed,replanned,replanned,AMB-01,HOSP-01,AMB-02,HOSP-01,18.0,18.0,10.998900019330904,12.265900004422292,4,4,0,
+20,unsafe_scene,blocked,blocked,AMB-01,HOSP-01,,,18.0,,3.0436999804805964,4.297399980714545,4,4,0,Patient location is not cleared for rescue
+20,release_failed,recovery_required,recovery_required,AMB-01,HOSP-01,,,18.0,,3.3530000073369592,4.553800012217835,4,3,1,Resource release incomplete
