@@ -156,8 +156,14 @@ class OperationalUpdates:
             if phase == "failed" and progress >= 100:
                 raise InvalidUpdateError("A completed extraction cannot later fail")
             previous = self.rescue_progress.get(commitment_id)
-            if phase != "accepted" and commitment.status != "accepted":
-                raise InvalidUpdateError("Only an accepted rescue commitment may report execution")
+            # "failed" means a release was refused because the team is still inside:
+            # it still holds the assignment and must be able to report the outcome.
+            if phase != "accepted" and commitment.status not in {"accepted", "failed"}:
+                raise InvalidUpdateError("Only a held rescue commitment may report execution")
+            if phase in {"in_progress", "completed"}:
+                patient = self.state.get_patient(message.case_id, message.patient_id)
+                if not self.state.is_safe_access(message.case_id, patient.location):
+                    raise InvalidUpdateError("Extraction cannot continue: the scene is not safe")
             if previous is None:
                 if phase != "accepted":
                     raise InvalidUpdateError("Rescue progress must begin with acceptance")
@@ -218,6 +224,7 @@ class OperationalUpdates:
             if value["phase"] == "in_progress":
                 self.registry.update_status(message.agent_id, AgentStatus.BUSY)
             elif value["phase"] == "completed":
+                self.state.finish_commitment(UUID(value["commitment_id"]))
                 self.state.update_patient(message.case_id, message.patient_id,
                                           extracted=True,
                                           ready_for_transport=value["patient_ready_for_transport"])

@@ -12,6 +12,7 @@ class OperationalState:
         self._proposals: dict[UUID, Proposal] = {}
         self._plans: dict[UUID, ResponsePlan] = {}
         self._commitments: dict[UUID, Commitment] = {}
+        self._finished: set[UUID] = set()
 
     def add_incident(self, incident: Incident) -> None:
         if incident.case_id in self._incidents:
@@ -211,6 +212,17 @@ class OperationalState:
         commitment.status = status
         self._commitments[commitment_id] = commitment
         return commitment.model_copy(deep=True)
+
+    def finish_commitment(self, commitment_id: UUID) -> None:
+        """Mark the committed work as done; the resource may be committed again.
+
+        The commitment stays "accepted" so the plan's history remains complete.
+        """
+        self.get_commitment(commitment_id)
+        self._finished.add(commitment_id)
+
+    def is_commitment_finished(self, commitment_id: UUID) -> bool:
+        return commitment_id in self._finished
 
     def snapshot(self) -> dict:
         return {

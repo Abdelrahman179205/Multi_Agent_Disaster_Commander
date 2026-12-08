@@ -1,197 +1,266 @@
-"""Guided Streamlit interface for the local Commander API demonstration."""
+"""Streamlit dashboard for the Commander HTTP API.
 
+Run with ``streamlit run dashboard/app.py`` after starting the API. Against
+``api.demo`` the sidebar drives the scenario; against any other Commander API
+the dashboard is read-only.
+"""
+
+import html
 import os
+import sys
+from pathlib import Path
 
 import httpx
 import streamlit as st
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dashboard import view  # noqa: E402
 
 st.set_page_config(page_title="Disaster Commander", page_icon="🚨", layout="wide")
-st.markdown("""
-<style>
-.block-container {max-width: 1180px; padding-top: 2rem; padding-bottom: 4rem;}
-[data-testid="stMetric"] {background: #f5f8fc; border: 1px solid #e2e8f0;
-  padding: 1rem 1.2rem; border-radius: 14px;}
-[data-testid="stMetricLabel"] {color: #516174;}
-div[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 14px;}
-</style>
-""", unsafe_allow_html=True)
+
+# (action id, button label) in the order of the story
+STEPS = [
+    ("report_incident", "Report the incident"),
+    ("request_plan", "Ask agents for a plan"),
+    ("start_extraction", "Start extraction"),
+    ("report_progress", "Report 50% progress"),
+    ("complete_extraction", "Finish extraction"),
+    ("transport", "Ambulance picks up patient"),
+    ("hand_over", "Hand over at hospital"),
+]
+DISRUPTIONS = [
+    ("hospital_full", "Hospital becomes full"),
+    ("close_road", "Close a road on the route"),
+    ("gas_leak", "Gas leak returns"),
+    ("fail_extraction", "Rescue team fails or withdraws"),
+]
+RECOVERY = [
+    ("make_safe", "Make the scene safe"),
+    ("restore_team", "Return rescue team to service"),
+    ("replan", "Request a new plan"),
+]
 
 
-@st.cache_data(ttl=3, show_spinner=False)
-def get_json(url: str, path: str) -> dict:
-    response = httpx.get(f"{url}{path}", timeout=5.0)
+def api(method: str, path: str):
+    response = httpx.request(method, f"{base_url}{path}", timeout=15.0)
     response.raise_for_status()
     return response.json()
 
 
-def run_patient_action(base_url: str, case_id: str, patient_id: str, action: str) -> None:
-    path = f"/incidents/{case_id}/patients/{patient_id}/{action}"
+def act(path: str) -> None:
+    """Button callback: run a demo action and remember the result to show it."""
     try:
-        response = httpx.post(f"{base_url}{path}", timeout=60.0)
-        response.raise_for_status()
-        result = response.json()
-        if result.get("confirmed") or result.get("status") == "confirmed":
-            st.session_state["dashboard_notice"] = ("success", "Response plan confirmed.")
-        else:
-            detail = result.get("reason") or result.get("status") or "No feasible plan was confirmed."
-            st.session_state["dashboard_notice"] = ("warning", f"Coordination result: {detail}")
-        get_json.clear()
-        st.rerun()
+        st.session_state.notice = ("success", api("POST", path)["message"])
+    except httpx.HTTPStatusError as exc:
+        st.session_state.notice = ("error", exc.response.json().get("detail", str(exc)))
     except httpx.HTTPError as exc:
-        st.error(f"The Commander could not complete that request: {exc}")
+        st.session_state.notice = ("error", str(exc))
 
+
+def buttons(group, available, *, primary=False) -> None:
+    for action, label in group:
+        st.button(label, key=action, disabled=action not in available,
+                  type="primary" if primary and action in available else "secondary",
+                  width="stretch", on_click=act, args=(f"/demo/actions/{action}",))
+
+
+# Sidebar: demo controls
 
 with st.sidebar:
-    st.markdown("## 🚨 Commander")
-    base_url = st.text_input(
-        "Commander API",
-        value=os.getenv("COMMANDER_API_URL", "http://127.0.0.1:8000"),
-        label_visibility="collapsed",
-    ).strip().rstrip("/")
-    if st.button("Refresh overview", use_container_width=True):
-        get_json.clear()
-        st.rerun()
-    st.caption("Local academic simulation")
+    st.title("🚨 Controls")
+    with st.expander("Connection"):
+        base_url = st.text_input(
+            "Commander API URL",
+            value=os.getenv("COMMANDER_API_URL", "http://127.0.0.1:8000"),
+        ).strip().rstrip("/")
 
 try:
-    snapshot = get_json(base_url, "/snapshot")
-    health = get_json(base_url, "/health")
-except (httpx.HTTPError, ValueError) as exc:
-    st.title("🚨 Disaster response overview")
-    st.error(f"Can’t connect to the Commander at {base_url}.")
-    st.info("Start the API in another terminal, then select **Refresh overview**.")
+    demo = api("GET", "/demo/state")
+except httpx.HTTPStatusError:
+    demo = None                        # a real Commander API: read-only
+except httpx.HTTPError as exc:
+    st.error(f"Cannot reach the Commander API at {base_url}.")
+    st.markdown("Start it in another terminal, then press **Try again**:")
+    st.code("python -m uvicorn api.demo:create_demo_app --factory")
     st.caption(str(exc))
+    st.button("Try again", type="primary")
     st.stop()
 
-if "dashboard_notice" in st.session_state:
-    kind, notice = st.session_state.pop("dashboard_notice")
-    getattr(st, kind)(notice)
+with st.sidebar:
+    if demo:
+        available = demo["available_actions"]
+        st.subheader("1 · Run the scenario")
+        st.caption("Press the highlighted button to move forward.")
+        buttons(STEPS, available, primary=True)
+        st.subheader("2 · Cause a problem")
+        buttons(DISRUPTIONS, available)
+        st.subheader("3 · Recover")
+        buttons(RECOVERY, available, primary=True)
+        st.divider()
+        st.button("↺ Start over", width="stretch", on_click=act, args=("/demo/reset",))
+    else:
+        st.info("Read-only view: this API has no demo controls.")
+        st.button("Refresh", type="primary", width="stretch")
+        st.toggle("Refresh every 3 seconds", key="auto")
 
-agents = snapshot.get("agents", [])
-incidents = snapshot.get("incidents", [])
-plans = snapshot.get("plans", [])
-commitments = snapshot.get("commitments", [])
-events = snapshot.get("events", [])
-environment = snapshot.get("environment", {})
-rescue_updates = environment.get("rescue_progress", [])
-active_plans = {(p["case_id"], p["patient_id"]): p for p in plans if p.get("status") == "confirmed"}
-available_agents = sum(1 for agent in agents if agent.get("status") == "available")
-patients = [patient for incident in incidents for patient in incident.get("patients", [])]
+st.title("Multi-Agent Disaster Commander")
+st.caption("Academic simulation · not a real emergency-dispatch or medical system")
 
-st.title("Disaster response overview")
-st.caption("Follow each incident from scene safety through rescue and hospital assignment.")
+if "notice" in st.session_state:
+    level, text = st.session_state.pop("notice")
+    getattr(st, level)(text, icon="✅" if level == "success" else "⚠️")
 
-metric_cols = st.columns(4)
-metric_cols[0].metric("Incidents", len(incidents))
-metric_cols[1].metric("Patients", len(patients))
-metric_cols[2].metric("Confirmed plans", len(active_plans))
-metric_cols[3].metric("Available agents", f"{available_agents} / {health.get('registered_agents', len(agents))}")
 
-st.divider()
-st.header("Incidents and patients")
-if not incidents:
-    st.info("No incidents have been added yet.")
+def overview(snapshot, extra) -> None:
+    for incident in snapshot["incidents"]:
+        st.subheader(f"{incident['description']}")
+        hazard = {"safe": "🟢 Safe", "mitigating": "🟠 Being made safe",
+                  "unsafe": "🔴 Unsafe"}[incident["hazard_status"]]
+        st.markdown(f"**{incident['case_id']}** · {incident['location']} · Scene: **{hazard}**")
+        for patient in incident["patients"]:
+            patient_card(snapshot, extra, incident, patient)
 
-for incident in incidents:
-    case_id = incident.get("case_id", "")
-    hazard = incident.get("hazard_status", "unknown")
-    hazard_label = hazard.replace("_", " ").title()
+
+def patient_card(snapshot, extra, incident, patient) -> None:
     with st.container(border=True):
-        case_cols = st.columns([3, 1, 2])
-        case_cols[0].subheader(incident.get("description", case_id))
-        case_cols[1].metric("Scene safety", hazard_label)
-        case_cols[2].write(f"**Case:** {case_id}  \n**Location:** {incident.get('location', '—')}")
-        safe_zones = incident.get("safe_zones", [])
-        st.caption("Safe access: " + (", ".join(safe_zones) if safe_zones else "No zones cleared"))
+        st.markdown(f"#### Patient {patient['patient_id']} · {view.pretty(patient['priority'])} priority")
+        level, text = view.headline(incident, patient, snapshot)
+        getattr(st, level)(text)
 
-        case_patients = incident.get("patients", [])
-        if not case_patients:
-            st.info("This incident has no patients recorded.")
-        for patient in case_patients:
-            patient_id = patient.get("patient_id", "")
-            plan = active_plans.get((case_id, patient_id))
-            st.markdown(f"### Patient {patient_id} · {patient.get('priority', 'unknown').title()} priority")
-            state_cols = st.columns(3)
-            state_cols[0].metric("Extracted", "Yes" if patient.get("extracted") else "Not yet")
-            state_cols[1].metric("Ready for transport", "Yes" if patient.get("ready_for_transport") else "Not yet")
-            state_cols[2].metric("Hospital handover", "Complete" if patient.get("delivered") else "Pending")
+        flags = view.stage_flags(incident, patient, snapshot,
+                                 (extra or {}).get("ambulances", []))
+        for column, name, done in zip(st.columns(len(view.STAGES)), view.STAGES, flags):
+            column.markdown(f"{'✅' if done else '⬜'} {name}")
 
-            if plan:
-                st.success(f"Plan confirmed · estimated response time {plan.get('estimated_total_eta', '—')} minutes")
-                assignment_cols = st.columns(4)
-                assignment_cols[0].markdown(f"**Rescue team**  \n{plan.get('rescue', {}).get('agent_id', '—')}")
-                assignment_cols[1].markdown(f"**Ambulance**  \n{plan.get('vehicle', {}).get('agent_id', '—')}")
-                assignment_cols[2].markdown(f"**Hospital**  \n{plan.get('hospital', {}).get('agent_id', '—')}")
-                assignment_cols[3].markdown(f"**Route**  \n{plan.get('route', {}).get('pickup_route', ['—'])[-1]} → {plan.get('hospital', {}).get('location', '—')}")
-                plan_commitments = [c for c in commitments if c.get("plan_id") == plan.get("plan_id")]
-                with st.expander("Resource confirmations"):
-                    if plan_commitments:
-                        for commitment in plan_commitments:
-                            st.write(f"{commitment.get('agent', 'agent').replace('_', ' ').title()} · "
-                                     f"{commitment.get('agent_id', '—')} · {commitment.get('status', 'unknown')}")
-                    else:
-                        st.caption("No resource confirmations are recorded.")
-                if not patient.get("extracted"):
-                    if st.button("Reassess and replan", key=f"replan-{case_id}-{patient_id}"):
-                        run_patient_action(base_url, case_id, patient_id, "replan")
-            elif not patient.get("delivered"):
-                st.info("No response plan yet. Coordinate this patient to request offers from the agents.")
-                if st.button("Coordinate patient", type="primary", key=f"coordinate-{case_id}-{patient_id}"):
-                    run_patient_action(base_url, case_id, patient_id, "coordinate")
+        confirmed, latest = view.current_plan(snapshot, incident["case_id"], patient["patient_id"])
+        plan = confirmed or latest
+        if not plan:
+            return
+        if not confirmed:
+            st.caption("Showing the last plan, which is no longer valid.")
+        columns = st.columns(4)
+        columns[0].metric("Rescue team", plan["rescue"]["agent_id"])
+        columns[1].metric("Ambulance", plan["vehicle"]["agent_id"])
+        columns[2].metric("Hospital", plan["hospital"]["agent_id"])
+        columns[3].metric("Estimated time", f"{plan['estimated_total_eta']:.0f} min")
+        st.caption("Route: " + " → ".join(plan["route"]["pickup_route"])
+                   + "  then  " + " → ".join(plan["route"]["transport_route"]))
 
-st.divider()
-lower_left, lower_right = st.columns([1, 1])
-with lower_left:
-    st.header("Rescue progress")
-    if rescue_updates:
-        for update in reversed(rescue_updates):
-            with st.container(border=True):
-                st.markdown(f"**{update.get('patient_id', 'Patient')} · "
-                            f"{update.get('phase', 'update').replace('_', ' ').title()}**")
-                st.progress(min(100, int(update.get("progress", 0))))
-                st.caption("Scene safe" if update.get("scene_is_safe") else "Scene safety not reported")
-                st.caption("Patient ready for transport" if update.get("patient_ready_for_transport")
-                           else "Patient not yet marked ready for transport")
-                if update.get("reason"):
-                    st.warning(update["reason"])
-    else:
-        st.info("Rescue updates will appear here after the rescue team reports acceptance or progress.")
+        progress = view.rescue_progress(snapshot, incident["case_id"], patient["patient_id"])
+        if progress:
+            last = progress[-1]
+            label = f"Extraction: {view.pretty(last['phase'])} · {last['progress']:.0f}%"
+            if last.get("reason"):
+                label += f" · {last['reason']}"
+            st.progress(int(last["progress"]), text=label)
 
-with lower_right:
-    st.header("Agent roster")
-    if agents:
-        for agent in agents:
-            status = agent.get("status", "unknown").replace("_", " ").title()
-            st.write(f"**{agent.get('agent_id', '—')}** · "
-                     f"{agent.get('agent_type', 'agent').replace('_', ' ').title()} · {status}")
-    else:
-        st.info("No operational agents are registered.")
 
-st.divider()
-st.header("Recent activity")
-if events:
-    filter_choice = st.selectbox("Show", ["Everything", "Messages", "Replanning"])
-    if filter_choice == "Messages":
-        visible_events = [e for e in events if e.get("event_type") in {
-            "message_sent", "message_received", "message_rejected"}]
-    elif filter_choice == "Replanning":
-        visible_events = [e for e in events if str(e.get("event_type", "")).startswith("replanning_")
-                          or e.get("event_type") == "plan_invalidated"]
-    else:
-        visible_events = events
-    for event in reversed(visible_events[-12:]):
+def replanning(snapshot) -> None:
+    rows = view.replans(snapshot)
+    if not rows:
+        st.info("No replanning yet. Use **Cause a problem** to see the Commander react.")
+    for number, row in reversed(list(enumerate(rows, 1))):
         with st.container(border=True):
-            st.markdown(f"**{event.get('description', 'Activity')}**")
-            st.caption(f"{event.get('event_type', 'event').replace('_', ' ').title()} · "
-                       f"{event.get('timestamp', '')} · "
-                       f"{event.get('case_id') or 'No case'}")
-            details = event.get("details", {})
-            if details:
-                with st.expander("View details"):
-                    st.json(details)
-else:
-    st.info("No coordination activity has been recorded yet.")
+            result = "✅ New plan confirmed" if row["success"] else "⚠️ No new plan yet"
+            st.markdown(f"#### Replan {number} · {result}")
+            st.markdown(f"**What happened:** {row['cause']}")
+            if row["outcome"]:
+                st.markdown(f"**Why it stopped:** {row['outcome']}")
+            if row["old"] and row["new"]:
+                table = "| | Before | After |\n|---|---|---|\n"
+                for label, key in (("Ambulance", "vehicle"), ("Hospital", "hospital")):
+                    before, after = row["old"][key]["agent_id"], row["new"][key]["agent_id"]
+                    mark = " 🔁" if before != after else ""
+                    table += f"| {label} | {before} | {after}{mark} |\n"
+                table += (f"| Estimated time | {row['old']['estimated_total_eta']:.0f} min "
+                          f"| {row['new']['estimated_total_eta']:.0f} min |\n")
+                st.markdown(table)
+            st.caption(f"Decided in {row['milliseconds']:.0f} ms")
 
-st.caption(f"Commander {snapshot.get('commander', {}).get('agent_id', '—')} · "
-           f"{snapshot.get('latest_sequence', len(events))} trace events · Academic simulation only")
+
+def agents(snapshot, extra) -> None:
+    extra = extra or {}
+    details = {}
+    for ambulance in extra.get("ambulances", []):
+        details[ambulance["agent_id"]] = (f"{view.pretty(ambulance.get('phase'))} · "
+                                          f"at {ambulance.get('location')}")
+    for hospital in extra.get("hospitals", []):
+        details[hospital["agent_id"]] = (f"{hospital['available_beds']} free of "
+                                         f"{hospital['total_beds']} beds · "
+                                         f"{hospital['held_beds']} reserved")
+    if rescue := extra.get("rescue"):
+        details[rescue["agent_id"]] = (f"Extraction takes about {rescue['extraction_eta']:.0f} min · "
+                                       f"access: {', '.join(rescue['access_capabilities'])}")
+    colours = {"available": "🟢", "busy": "🟠", "unavailable": "⚪", "failed": "🔴"}
+    if not snapshot["agents"]:
+        st.info("No agents are connected.")
+        return
+    columns = st.columns(3)
+    for index, agent in enumerate(snapshot["agents"]):
+        with columns[index % 3].container(border=True):
+            st.markdown(f"**{view.AGENT_NAMES.get(agent['agent_type'], agent['agent_type'])}** "
+                        f"· {agent['agent_id']}")
+            st.markdown(f"{colours.get(agent['status'], '⚪')} {view.pretty(agent['status'])}")
+            if agent["agent_id"] in details:
+                st.caption(details[agent["agent_id"]])
+
+
+def activity(snapshot) -> None:
+    show = st.segmented_control(
+        "Show", ["Key events", "Replanning", "Problems", "Messages", "Everything"],
+        default="Key events", key="filter") or "Key events"
+    rows = view.timeline(snapshot)
+    if show == "Key events":
+        rows = [r for r in rows if r["kind"] in ("Key events", "Replanning", "Problems")]
+    elif show != "Everything":
+        rows = [r for r in rows if r["kind"] == show]
+    if not rows:
+        st.info("Nothing to show here yet.")
+        return
+    body = "".join(
+        f"<tr><td>{r['time']}</td><td>{r['icon']}</td><td>{html.escape(r['who'])}</td>"
+        f"<td>{html.escape(r['text'])}</td></tr>" for r in rows[:150])
+    st.html("<style>.feed{width:100%;border-collapse:collapse;font-size:.95rem}"
+            ".feed td{padding:.35rem .6rem;border-bottom:1px solid #8884;vertical-align:top}"
+            ".feed td:nth-child(-n+3){white-space:nowrap}</style>"
+            f"<table class='feed'>{body}</table>")
+    st.caption(f"Newest first · showing {min(len(rows), 150)} of {len(rows)}")
+    with st.expander("Raw trace (with conversation IDs)"):
+        st.json(list(reversed(snapshot["events"])))
+
+
+@st.fragment(run_every=3 if st.session_state.get("auto") else None)
+def content() -> None:
+    try:
+        snapshot = api("GET", "/snapshot")
+        extra = api("GET", "/demo/state") if demo else None
+    except httpx.HTTPError as exc:
+        st.error(f"Lost connection to the Commander API: {exc}")
+        return
+
+    totals = view.measures(snapshot)
+    columns = st.columns(4)
+    columns[0].metric("Patients delivered", totals["delivered"])
+    columns[1].metric("Still in progress", totals["unresolved"])
+    columns[2].metric("Plans rejected", totals["rejected"],
+                      help="Candidates refused for safety, capacity or feasibility")
+    columns[3].metric("Successful replans", totals["replans"],
+                      help=None if totals["replan_ms"] is None
+                      else f"Average {totals['replan_ms']:.0f} ms")
+
+    if not snapshot["incidents"]:
+        st.info("Nothing has happened yet. Press **Report the incident** in the sidebar to begin."
+                if demo else "No incidents have been registered.")
+    tabs = st.tabs(["Overview", f"Replanning ({len(view.replans(snapshot))})",
+                    "Agents", "Activity log"])
+    with tabs[0]:
+        overview(snapshot, extra)
+    with tabs[1]:
+        replanning(snapshot)
+    with tabs[2]:
+        agents(snapshot, extra)
+    with tabs[3]:
+        activity(snapshot)
+
+
+content()

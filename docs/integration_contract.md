@@ -1053,3 +1053,9 @@ The API environment snapshot includes the latest rescue progress by
 commitment. The Streamlit dashboard shows rescue progress separately from
 assignments and offers trace views for messages and replanning events.
 
+Execution reports are accepted while the team still holds the commitment,
+including after the plan was invalidated and the team refused release because
+it was mid-extraction. Progress and completion are rejected while the patient
+location is not safe. A completed extraction frees the team for another
+patient while the commitment stays in the plan history. A failed team returns
+with `restore_service()` after its commitment has been released.

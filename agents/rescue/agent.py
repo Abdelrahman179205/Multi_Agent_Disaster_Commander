@@ -6,6 +6,7 @@ not authorize entry into an unsafe scene.
 """
 
 import asyncio
+import math
 from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
@@ -17,7 +18,7 @@ from agents.commitment_ledger import (
     CommitmentLedger, LedgerEntry, parse_commitment_request,
     partial_acknowledgment,
 )
-from agents.flush_guard import FlushRefusedError, handling_in_current_task
+from agents.flush_guard import FlushRefusedError
 from agents.rescue.models import RescuePhase, RescueProgress, RescueTeamProfile
 
 UpdateSink = Callable[[AgentMessage], Awaitable[Any]]
@@ -31,8 +32,8 @@ class RescueAgent(BaseAgent):
                  access_capabilities: Iterable[str] = ("standard",),
                  update_sink: UpdateSink | None = None) -> None:
         super().__init__(agent_id, AgentType.RESCUE)
-        if isinstance(extraction_eta, bool) or not isinstance(extraction_eta, (int, float)) or extraction_eta < 0:
-            raise ValueError("extraction_eta must be a non-negative number")
+        if (isinstance(extraction_eta, bool) or not isinstance(extraction_eta, (int, float)) or not math.isfinite(extraction_eta) or extraction_eta < 0):
+            raise ValueError("extraction_eta must be a finite, non-negative number")
         if not commander_id.strip():
             raise ValueError("Commander ID cannot be empty")
         self.extraction_eta = float(extraction_eta)
@@ -51,6 +52,7 @@ class RescueAgent(BaseAgent):
         self._executing: str | None = None
         self.history: list[dict] = []
         self.outbox: list[AgentMessage] = []
+        self.rejected_updates: list[tuple[AgentMessage, str]] = []
         self.progress: dict[str, RescueProgress] = {}
         self._update_sequence = 0
         self._handling_tasks: list[asyncio.Task | None] = []
@@ -232,6 +234,23 @@ class RescueAgent(BaseAgent):
         self._executing = None
         self.status = AgentStatus.FAILED
 
+    def restore_service(self) -> None:
+        """Return a failed team to service once the Commander has released it."""
+        if self.status != AgentStatus.FAILED:
+            raise ValueError("Rescue team is not out of service")
+        if self.ledger.active():
+            raise ValueError("The failed commitment must be released before restoring service")
+        self.status = AgentStatus.AVAILABLE
+        self._update_sequence += 1
+        self.outbox.append(AgentMessage(
+            conversation_id=f"{self.agent_id}-STATUS-{self._update_sequence:04d}",
+            case_id=self._last_case_id, agent=self.agent_type, agent_id=self.agent_id,
+            recipient=AgentType.COMMANDER, recipient_id=self.commander_id,
+            message_type=MessageType.STATUS_UPDATE, task=self.TASK,
+            status=AgentStatus.AVAILABLE,
+            payload={"action": "agent_status", "status": AgentStatus.AVAILABLE.value}))
+        self.history.append({"event": "restored"})
+
     def _queue_progress(self, commitment_id: str, phase: RescuePhase, progress: float,
                         *, scene_is_safe: bool = False,
                         access_requirements_met: bool = False,
@@ -267,7 +286,14 @@ class RescueAgent(BaseAgent):
             self.flush_guard.check(f"{self.agent_id} status update flush")
 
     async def flush_updates(self) -> list[Any]:
-        """Deliver queued progress updates in order; retain failed deliveries for retry."""
+        """Deliver queued updates in order.
+
+        A delivery that raises stays queued for retry. An update the Commander
+        rejects as invalid is moved to ``rejected_updates`` so it cannot block
+        every later update.
+        """
+        from commander.updates import InvalidUpdateError
+
         self._refuse_unsafe_flush()
         if self.update_sink is None:
             raise RuntimeError("No update sink configured for this rescue agent")
@@ -275,7 +301,10 @@ class RescueAgent(BaseAgent):
             results = []
             while self.outbox:
                 self._refuse_unsafe_flush()
-                results.append(await self.update_sink(self.outbox[0]))
+                try:
+                    results.append(await self.update_sink(self.outbox[0]))
+                except InvalidUpdateError as exc:
+                    self.rejected_updates.append((self.outbox[0], str(exc)))
                 self.outbox.pop(0)
             return results
 
@@ -291,4 +320,6 @@ class RescueAgent(BaseAgent):
                 "progress": {cid: state.model_dump(mode="json")
                              for cid, state in self.progress.items()},
                 "commitments": self.ledger.snapshot(), "history": list(self.history),
-                "pending_updates": len(self.outbox)}
+                "pending_updates": len(self.outbox),
+                "rejected_updates": [{"message_id": str(m.message_id), "reason": r}
+                                     for m, r in self.rejected_updates]}

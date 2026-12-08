@@ -117,6 +117,10 @@ class CommitmentManager:
                     commitment.agent_id == agent_id
 
                     and commitment.status == "accepted"
+
+                    and not self.state.is_commitment_finished(
+                        commitment.commitment_id
+                    )
                 ):
 
                     raise ResourceUnavailableError(

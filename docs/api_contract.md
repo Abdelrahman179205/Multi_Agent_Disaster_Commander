@@ -4,7 +4,7 @@ Academic simulation only. One in-memory Commander per application. Run one Uvico
 
 ## Launch
 
-`python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` starts an empty Commander. Register actual agents in Python and inject the instance with `api.main.create_app(commander)` when integrating the team. `python -m uvicorn api.demo:create_demo_app --factory --host 127.0.0.1 --port 8000` starts an explicitly mock-only seeded demonstration (CASE-001, PAT-001). Swagger UI: `/docs`; OpenAPI schema: `/openapi.json`.
+`python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` starts an empty Commander. Register actual agents in Python and inject the instance with `api.main.create_app(commander)` when integrating the team. `python -m uvicorn api.demo:create_demo_app --factory --host 127.0.0.1 --port 8000` starts an interactive demonstration with the real agents (CASE-001, PAT-001), adding `GET /demo/state`, `POST /demo/actions/{action}` and `POST /demo/reset` on that app only. Swagger UI: `/docs`; OpenAPI schema: `/openapi.json`.
 
 ## Endpoints
 

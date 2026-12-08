@@ -1,0 +1,67 @@
+"""The demo behind the dashboard, driven the way the dashboard drives it."""
+import random
+
+import pytest
+
+from api.demo import DemoScenario
+from commander.core import Commander
+
+HAPPY = ["report_incident", "request_plan", "start_extraction", "report_progress",
+         "complete_extraction", "transport", "hand_over"]
+
+
+async def play(*actions):
+    demo = DemoScenario(Commander())
+    for action in actions:
+        await demo.run(action)
+    return demo
+
+
+@pytest.mark.asyncio
+async def test_full_scenario_ends_with_hospital_handover():
+    demo = await play(*HAPPY)
+    assert demo._patient().delivered
+    assert not demo.rescue.rejected_updates
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disruption", ["hospital_full", "close_road"])
+async def test_disruption_before_extraction_replans_and_still_delivers(disruption):
+    demo = await play(*HAPPY[:2], disruption, *HAPPY[2:])
+    assert demo._patient().delivered
+    assert any(e["event_type"] == "replanning_completed"
+               for e in demo.commander.trace.snapshot())
+
+
+@pytest.mark.asyncio
+async def test_gas_leak_during_extraction_withdraw_recover_and_deliver():
+    demo = await play(*HAPPY[:3], "gas_leak", "fail_extraction", "make_safe")
+    for action in ("replan", "restore_team", "replan"):
+        if action in demo.available_actions():
+            await demo.run(action)
+    for action in HAPPY[2:]:
+        await demo.run(action)
+    assert demo._patient().delivered
+
+
+@pytest.mark.asyncio
+async def test_reset_returns_to_the_start():
+    demo = await play(*HAPPY[:2])
+    demo.reset()
+    assert demo.available_actions() == ["report_incident"]
+    assert not demo.commander.state.list_incidents()
+
+
+@pytest.mark.asyncio
+async def test_no_offered_action_ever_crashes():
+    for seed in range(300):
+        rng, demo, path = random.Random(seed), DemoScenario(Commander()), []
+        for _ in range(25):
+            actions = demo.available_actions()
+            if not actions:
+                break
+            path.append(rng.choice(actions))
+            try:
+                await demo.run(path[-1])
+            except Exception as exc:
+                raise AssertionError(f"seed {seed}: {path}") from exc
