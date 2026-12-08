@@ -48,6 +48,7 @@ class EventType(StrEnum):
     RESCUE_READY = "rescue_ready"
     VEHICLE_PROGRESS = "vehicle_progress"
     PLAN_COMPLETED = "plan_completed"
+    RESCUE_STATUS_UPDATED = "rescue_status_updated"
 
 
 class TraceEvent(BaseModel):

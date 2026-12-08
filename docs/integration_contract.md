@@ -1022,3 +1022,40 @@ custody and transport recovery require separate handling.
 
 The system remains an academic simulation.
 
+---
+
+# Version 0.5 - Rescue Execution Updates
+
+Rescue agents report lifecycle changes as unsolicited `STATUS_UPDATE`
+messages to the Commander using the shared `AgentMessage` model, task
+`patient_extraction`, and payload action `rescue_progress`.
+
+Required payload fields:
+
+- `commitment_id` and `plan_id` for the accepted rescue assignment
+- `phase`: `accepted`, `in_progress`, `completed`, or `failed`
+- `progress`: finite percentage from 0 to 100
+- `scene_is_safe` and `access_requirements_met`
+- `patient_ready_for_transport`
+- `reason` (null except for a failure)
+
+Acceptance begins at 0 percent. Progress increases monotonically. Completion
+requires 100 percent and a safe, accessible scene; it records patient
+extraction and the reported transport readiness. A failure requires a reason,
+records a failure event, marks the rescue agent failed, and runs the existing
+replanning and resource-recovery workflow. Updates are correlated to the
+selected rescue agent, case, patient, conversation, plan, and accepted
+commitment. Agents queue updates and deliver them with `flush_updates()`
+outside their message handler and outside the Commander operation that
+created them.
+
+The API environment snapshot includes the latest rescue progress by
+commitment. The Streamlit dashboard shows rescue progress separately from
+assignments and offers trace views for messages and replanning events.
+
+Execution reports are accepted while the team still holds the commitment,
+including after the plan was invalidated and the team refused release because
+it was mid-extraction. Progress and completion are rejected while the patient
+location is not safe. A completed extraction frees the team for another
+patient while the commitment stays in the plan history. A failed team returns
+with `restore_service()` after its commitment has been released.
