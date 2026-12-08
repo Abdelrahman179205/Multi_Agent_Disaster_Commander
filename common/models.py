@@ -41,6 +41,7 @@ class Patient(SharedModel):
     patient_id: Identifier
     priority: PatientPriority
     location: Identifier
+    access_requirements: list[Identifier] = Field(default_factory=lambda: ["standard"])
 
     extracted: bool = False
     ready_for_transport: bool = False

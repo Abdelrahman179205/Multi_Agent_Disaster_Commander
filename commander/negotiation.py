@@ -271,6 +271,7 @@ class NegotiationEngine:
         patient_payload = {
             "patient_priority": patient.priority.value,
             "pickup_location": patient.location,
+            "access_requirements": list(patient.access_requirements),
         }
 
         # Stage 1: Rescue, vehicle, and hospital proposals.

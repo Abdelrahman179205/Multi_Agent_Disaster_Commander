@@ -30,6 +30,7 @@ class DemoScenario:
     def __init__(self, commander: Commander) -> None:
         self.commander = commander
         self.lock = asyncio.Lock()
+        self.patient_id = PATIENT_ID
         self._build()
 
     def _build(self) -> None:
@@ -43,19 +44,20 @@ class DemoScenario:
     def reset(self) -> None:
         # Re-initialise in place: the API routes hold this Commander instance.
         self.commander.__init__(self.commander.agent_id)
+        self.patient_id = PATIENT_ID
         self._build()
 
     # Read-only helpers
 
     def _patient(self):
         try:
-            return self.commander.state.get_patient(CASE_ID, PATIENT_ID)
+            return self.commander.state.get_patient(CASE_ID, self.patient_id)
         except KeyError:
             return None
 
     def _plan(self):
         """The patient's current confirmed plan, if any."""
-        return next((p for p in self.commander.state.list_plans(CASE_ID, PATIENT_ID)
+        return next((p for p in self.commander.state.list_plans(CASE_ID, self.patient_id)
                      if p.status == TaskStatus.CONFIRMED), None)
 
     def _commitment(self):
@@ -68,7 +70,7 @@ class DemoScenario:
         plan = self._plan()
         if plan is not None:
             return plan
-        plans = self.commander.state.list_plans(CASE_ID, PATIENT_ID)
+        plans = self.commander.state.list_plans(CASE_ID, self.patient_id)
         patient = self._patient()
         return plans[-1] if plans and patient and patient.extracted else None
 
@@ -85,7 +87,7 @@ class DemoScenario:
         if patient is None:
             return ["report_incident"]
         actions = []
-        has_plans = bool(self.commander.state.list_plans(CASE_ID, PATIENT_ID))
+        has_plans = bool(self.commander.state.list_plans(CASE_ID, self.patient_id))
         executing = rescue.snapshot()["executing_commitment"]
         failed = rescue.status == AgentStatus.FAILED
         safe = self._safe()
@@ -116,7 +118,9 @@ class DemoScenario:
         return actions
 
     def state(self) -> dict:
-        return {"case_id": CASE_ID, "patient_id": PATIENT_ID,
+        incident = self.commander.state.get_incident(CASE_ID) if self._patient() else None
+        return {"case_id": CASE_ID, "patient_id": self.patient_id,
+                "patient_ids": [p.patient_id for p in incident.patients] if incident else [],
                 "available_actions": self.available_actions(),
                 "rescue": self.rescue.snapshot(),
                 "ambulances": self.member3.fleet.snapshot(),
@@ -134,7 +138,7 @@ class DemoScenario:
             return message
 
     async def _do_report_incident(self):
-        await run_initial_mitigation(self.member2)
+        await run_initial_mitigation(self.member2, patients=2)
         return "Incident reported. Hazards were mitigated and ZONE-A is safe to enter."
 
     async def _do_make_safe(self):
@@ -148,13 +152,13 @@ class DemoScenario:
         return "Hazard mitigated. ZONE-A is safe again."
 
     async def _do_request_plan(self):
-        result = await self.commander.coordinate_patient(CASE_ID, PATIENT_ID)
+        result = await self.commander.coordinate_patient(CASE_ID, self.patient_id)
         await self.rescue.flush_updates()
         return ("Plan confirmed by all four agents." if result.confirmed
                 else f"No plan: {result.reason}")
 
     async def _do_replan(self):
-        result = await self.commander.replan_patient(CASE_ID, PATIENT_ID)
+        result = await self.commander.replan_patient(CASE_ID, self.patient_id)
         await self.rescue.flush_updates()
         return ("A new plan was confirmed." if result.status == "replanned"
                 else f"Replanning {result.status}: {result.reason}")
@@ -199,15 +203,21 @@ class DemoScenario:
 
     async def _do_hand_over(self):
         ambulance = self._ambulance()
+        plan = self._assigned_plan()
         hospital = self.member4.hospital(ambulance.mission.hospital_id)
         ambulance.arrive_at_hospital()
         try:
-            hospital.admit_patient(PATIENT_ID, case_id=CASE_ID)
+            hospital.admit_patient(self.patient_id, case_id=CASE_ID)
         except ValueError as exc:
             return f"{hospital.agent_id} cannot admit the patient: {exc}"
         ambulance.complete_handover()
-        self.commander.update_patient(CASE_ID, PATIENT_ID, delivered=True)
+        self.commander.update_patient(CASE_ID, self.patient_id, delivered=True)
         await self.member3.flush()
+        # A confirmed hospital handover ends this demo plan's reservations, so
+        # the shared rescue team and other agents can serve the next patient.
+        for commitment in self.commander.state.list_commitments(plan.plan_id):
+            if commitment.status == "accepted":
+                await self.commander.decision.commitments.release(commitment.commitment_id)
         return f"Patient handed over to {hospital.agent_id}."
 
     async def _do_gas_leak(self):
@@ -239,6 +249,15 @@ def create_demo_app() -> FastAPI:
     @app.get("/demo/state", tags=["Demo"])
     async def demo_state():
         return scenario.state()
+
+    @app.post("/demo/patients/{patient_id}/select", tags=["Demo"])
+    async def select_demo_patient(patient_id: str):
+        async with scenario.lock:
+            patient_ids = scenario.state()["patient_ids"]
+            if patient_id not in patient_ids:
+                raise HTTPException(404, "Patient not found")
+            scenario.patient_id = patient_id
+        return {"patient_id": patient_id}
 
     @app.post("/demo/actions/{action}", tags=["Demo"])
     async def demo_action(action: str):

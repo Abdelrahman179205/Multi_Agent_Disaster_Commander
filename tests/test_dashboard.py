@@ -18,9 +18,15 @@ async def test_views_follow_the_patient_from_report_to_handover():
     assert all(view.stage_flags(incident, patient, snapshot))
     assert view.headline(incident, patient, snapshot)[0] == "success"
     assert view.measures(snapshot)["delivered"] == 1
+    assert view.measures(snapshot)["handover_seconds"] is not None
+    plan = view.current_plan(snapshot, "CASE-001", "PAT-001")[0]
+    commitments = view.plan_commitments(snapshot, plan)
+    assert commitments and all(c["conversation_id"] == plan["conversation_id"]
+                               for c in commitments)
     (progress,) = view.rescue_progress(snapshot, "CASE-001", "PAT-001")
     assert progress["phase"] == "completed"
     assert any("extraction completed" in r["text"] for r in view.timeline(snapshot))
+    assert any(r["conversation_id"] != "—" for r in view.timeline(snapshot))
 
 
 @pytest.mark.asyncio

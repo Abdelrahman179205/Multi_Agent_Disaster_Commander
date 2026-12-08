@@ -25,6 +25,17 @@ async def test_full_scenario_ends_with_hospital_handover():
 
 
 @pytest.mark.asyncio
+async def test_second_patient_can_be_served_after_first_handover():
+    demo = await play(*HAPPY)
+    incident = demo.commander.state.get_incident("CASE-001")
+    assert len(incident.patients) == 2
+    demo.patient_id = "PAT-002"
+    for action in HAPPY[1:]:
+        await demo.run(action)
+    assert demo._patient().delivered
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("disruption", ["hospital_full", "close_road"])
 async def test_disruption_before_extraction_replans_and_still_delivers(disruption):
     demo = await play(*HAPPY[:2], disruption, *HAPPY[2:])

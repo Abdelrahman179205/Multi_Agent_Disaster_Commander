@@ -89,6 +89,17 @@ except httpx.HTTPError as exc:
 with st.sidebar:
     if demo:
         available = demo["available_actions"]
+        if demo.get("patient_ids"):
+            selected_patient = st.selectbox(
+                "Active patient", demo["patient_ids"],
+                index=demo["patient_ids"].index(demo["patient_id"]),
+                key="active_patient")
+            if selected_patient != demo["patient_id"]:
+                try:
+                    api("POST", f"/demo/patients/{selected_patient}/select")
+                    st.rerun()
+                except httpx.HTTPError as exc:
+                    st.error(f"Could not select patient: {exc}")
         st.subheader("1 · Run the scenario")
         st.caption("Press the highlighted button to move forward.")
         buttons(STEPS, available, primary=True)
@@ -145,6 +156,18 @@ def patient_card(snapshot, extra, incident, patient) -> None:
         columns[3].metric("Estimated time", f"{plan['estimated_total_eta']:.0f} min")
         st.caption("Route: " + " → ".join(plan["route"]["pickup_route"])
                    + "  then  " + " → ".join(plan["route"]["transport_route"]))
+
+        commitments = view.plan_commitments(snapshot, plan)
+        if commitments:
+            with st.expander(f"Assignments and commitments · {len(commitments)}"):
+                st.caption(f"Conversation: {plan.get('conversation_id', '—')}")
+                for commitment in commitments:
+                    reservation = (f" · reservation {commitment['reservation_id']}"
+                                   if commitment.get("reservation_id") else "")
+                    st.markdown(
+                        f"**{view.pretty(commitment['agent'])}** · {commitment['agent_id']} · "
+                        f"{view.pretty(commitment['task'])} · **{view.pretty(commitment['status'])}**"
+                        f"{reservation}")
 
         progress = view.rescue_progress(snapshot, incident["case_id"], patient["patient_id"])
         if progress:
@@ -218,12 +241,14 @@ def activity(snapshot) -> None:
         st.info("Nothing to show here yet.")
         return
     body = "".join(
-        f"<tr><td>{r['time']}</td><td>{r['icon']}</td><td>{html.escape(r['who'])}</td>"
-        f"<td>{html.escape(r['text'])}</td></tr>" for r in rows[:150])
+        f"<tr><td>{r['time']}</td><td>{html.escape(r['case_id'])}</td>"
+        f"<td>{html.escape(r['conversation_id'])}</td><td>{r['icon']}</td>"
+        f"<td>{html.escape(r['who'])}</td><td>{html.escape(r['text'])}</td></tr>" for r in rows[:150])
     st.html("<style>.feed{width:100%;border-collapse:collapse;font-size:.95rem}"
             ".feed td{padding:.35rem .6rem;border-bottom:1px solid #8884;vertical-align:top}"
-            ".feed td:nth-child(-n+3){white-space:nowrap}</style>"
-            f"<table class='feed'>{body}</table>")
+            ".feed td:nth-child(-n+5){white-space:nowrap}</style>"
+            f"<table class='feed'><thead><tr><th>Time</th><th>Case</th><th>Conversation</th>"
+            f"<th></th><th>From</th><th>Activity</th></tr></thead>{body}</table>")
     st.caption(f"Newest first · showing {min(len(rows), 150)} of {len(rows)}")
     with st.expander("Raw trace (with conversation IDs)"):
         st.json(list(reversed(snapshot["events"])))
@@ -239,7 +264,7 @@ def content() -> None:
         return
 
     totals = view.measures(snapshot)
-    columns = st.columns(4)
+    columns = st.columns(5)
     columns[0].metric("Patients delivered", totals["delivered"])
     columns[1].metric("Still in progress", totals["unresolved"])
     columns[2].metric("Plans rejected", totals["rejected"],
@@ -247,6 +272,10 @@ def content() -> None:
     columns[3].metric("Successful replans", totals["replans"],
                       help=None if totals["replan_ms"] is None
                       else f"Average {totals['replan_ms']:.0f} ms")
+    columns[4].metric("Avg. incident → handover",
+                      f"{totals['handover_seconds']:.2f} s"
+                      if totals["handover_seconds"] is not None else "—",
+                      help="Elapsed wall-clock time from incident creation to the confirmed hospital handover update.")
 
     if not snapshot["incidents"]:
         st.info("Nothing has happened yet. Press **Report the incident** in the sidebar to begin."
