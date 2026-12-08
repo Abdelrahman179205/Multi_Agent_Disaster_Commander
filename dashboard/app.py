@@ -3,10 +3,11 @@
 Run with ``streamlit run dashboard/app.py`` after starting the API.
 """
 
+import html
+import json
 import os
 
 import httpx
-import pandas as pd
 import streamlit as st
 
 
@@ -30,6 +31,30 @@ def load_json(url: str, path: str):
     response = httpx.get(f"{url}{path}", timeout=5.0)
     response.raise_for_status()
     return response.json()
+
+
+def render_table(records: list[dict], *, columns: list[str] | None = None) -> None:
+    """Render small JSON records without native dataframe/DLL dependencies."""
+    if not records:
+        st.caption("No records to display.")
+        return
+    columns = columns or list(dict.fromkeys(
+        key for record in records for key in record.keys()))
+    header = "".join(f"<th>{html.escape(str(column))}</th>" for column in columns)
+    body = []
+    for record in records:
+        cells = []
+        for column in columns:
+            value = record.get(column)
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=False)
+            cells.append(f"<td>{html.escape('—' if value is None else str(value))}</td>")
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    st.markdown(
+        "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'>"
+        f"<thead><tr>{header}</tr></thead><tbody>{''.join(body)}</tbody></table></div>",
+        unsafe_allow_html=True,
+    )
 
 
 try:
@@ -67,13 +92,13 @@ with tab_incidents:
             st.write(f"**Cleared zones:** {', '.join(incident.get('safe_zones', [])) or 'None'}")
             patients = incident.get("patients", [])
             if patients:
-                st.dataframe(pd.DataFrame(patients), use_container_width=True, hide_index=True)
+                render_table(patients)
             else:
                 st.caption("No patients recorded.")
 
 with tab_agents:
     if agents:
-        st.dataframe(pd.DataFrame(agents), use_container_width=True, hide_index=True)
+        render_table(agents)
     else:
         st.info("No operational agents are registered. Inject agents when creating the Commander app.")
 
@@ -87,12 +112,12 @@ with tab_plans:
             "ambulance": p.get("vehicle", {}).get("agent_id"),
             "hospital": p.get("hospital", {}).get("agent_id"),
         } for p in plans]
-        st.dataframe(pd.DataFrame(plan_rows), use_container_width=True, hide_index=True)
+        render_table(plan_rows)
     else:
         st.info("No response plans yet.")
     st.subheader("Commitments")
     if commitments:
-        st.dataframe(pd.DataFrame(commitments), use_container_width=True, hide_index=True)
+        render_table(commitments)
     else:
         st.caption("No commitments recorded.")
 
@@ -100,7 +125,7 @@ with tab_rescue:
     environment = snapshot.get("environment", {})
     progress = environment.get("rescue_progress", [])
     if progress:
-        st.dataframe(pd.DataFrame(progress), use_container_width=True, hide_index=True)
+        render_table(progress)
     else:
         st.info("No rescue acceptance or extraction updates have been reported yet.")
 
@@ -117,7 +142,17 @@ with tab_trace:
                           or event.get("event_type") == "plan_invalidated"]
         else:
             event_rows = events
-        st.dataframe(pd.DataFrame(list(reversed(event_rows))),
-                     use_container_width=True, hide_index=True)
+        if len(event_rows) > 100:
+            st.caption("Showing the latest 100 matching trace events.")
+        for event in reversed(event_rows[-100:]):
+            sequence = event.get("sequence", "?")
+            event_type = event.get("event_type", "event")
+            description = event.get("description", "")
+            with st.expander(f"#{sequence} · {event_type} · {description}"):
+                st.write({key: event.get(key) for key in (
+                    "timestamp", "case_id", "patient_id", "conversation_id", "agent_id")})
+                details = event.get("details", {})
+                if details:
+                    st.json(details)
     else:
         st.info("No communication or coordination events yet.")
