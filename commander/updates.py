@@ -6,6 +6,7 @@ from common.models import ResponsePlan
 from commander.registry import AgentRegistry
 from commander.state import OperationalState
 from commander.trace import EventTrace, EventType
+from commander.transport_routes import TransportRoutes
 
 
 class InvalidUpdateError(ValueError):
@@ -32,6 +33,7 @@ class OperationalUpdates:
         self.closed_segments: set[tuple[str, str]] = set()
         self.revoked_reservations: set[tuple[str, str]] = set()
         self._seen: dict[UUID, AgentMessage] = {}
+        self.transport_routes = TransportRoutes(state, trace)
 
     @staticmethod
     def _identifier(value) -> str:
@@ -145,8 +147,7 @@ class OperationalUpdates:
         return True
 
     def violations(self, plan: ResponsePlan) -> tuple[str, ...]:
-        segments = set(zip(plan.route.pickup_route, plan.route.pickup_route[1:]))
-        segments.update(zip(plan.route.transport_route, plan.route.transport_route[1:]))
+        segments = self.transport_routes.segments(plan)
         reasons = [f"road_closed:{a}->{b}" for a, b in sorted(segments & self.closed_segments)]
         for commitment in self.state.list_commitments(plan.plan_id):
             if (commitment.agent == AgentType.HOSPITAL
@@ -157,4 +158,5 @@ class OperationalUpdates:
     def snapshot(self) -> dict:
         return {"closed_segments": [list(edge) for edge in sorted(self.closed_segments)],
                 "revoked_reservations": [list(key) for key in sorted(self.revoked_reservations)],
-                "processed_updates": len(self._seen)}
+                "processed_updates": len(self._seen),
+                "transport_routes": self.transport_routes.snapshot()}
