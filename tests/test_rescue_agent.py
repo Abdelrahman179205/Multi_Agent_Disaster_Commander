@@ -1,0 +1,166 @@
+from uuid import uuid4
+
+import pytest
+
+from agents.rescue import RescueAgent
+from common.enums import AgentStatus, AgentType, MessageType, TaskType
+from common.messages import AgentMessage
+from common.models import (HospitalProposal, RescueProposal, ResponsePlan,
+                           RouteProposal, VehicleProposal)
+
+
+def request(agent, *, message_type=MessageType.REQUEST_FOR_PROPOSALS, action=None,
+            commitment_id=None, proposal_id=None, plan=None):
+    payload = {"patient_priority": "critical", "pickup_location": "ZONE-A"}
+    if action:
+        payload.update(action=action, commitment_id=commitment_id,
+                       plan_id=str(plan["plan_id"]) if plan else "PLAN-1",
+                       proposal_id=proposal_id, plan=plan)
+    return AgentMessage(
+        conversation_id="CONV-1", case_id="CASE-1", patient_id="PAT-1",
+        agent=AgentType.COMMANDER, agent_id="CMD-01", recipient=AgentType.RESCUE,
+        recipient_id=agent.agent_id, message_type=message_type,
+        task=TaskType.PATIENT_EXTRACTION, payload=payload)
+
+
+def response_plan(proposal):
+    shared = {k: proposal[k] for k in ("case_id", "patient_id", "conversation_id")}
+    return ResponsePlan(
+        **shared, rescue=RescueProposal.model_validate(proposal),
+        vehicle=VehicleProposal(**shared, agent_id="AMB-01", available=True,
+                                location="STATION-A", capacity=1),
+        route=RouteProposal(**shared, agent_id="ROAD-01", vehicle_id="AMB-01",
+                            hospital_id="HOSP-01", pickup_route=["STATION-A", "ZONE-A"],
+                            transport_route=["ZONE-A", "HOSPITAL-A"],
+                            pickup_eta=5, transport_eta=8),
+        hospital=HospitalProposal(**shared, agent_id="HOSP-01", available_beds=1,
+                                  suitable=True, location="HOSPITAL-A"),
+    )
+
+
+@pytest.mark.asyncio
+async def test_rescue_proposal_and_commitment_are_idempotent():
+    agent = RescueAgent("RES-01", extraction_eta=7)
+    proposal_reply = await agent.handle_message(request(agent))
+    assert proposal_reply.message_type == MessageType.PROPOSE
+    proposal = RescueProposal.model_validate(proposal_reply.payload["proposal"])
+    plan = response_plan(proposal.model_dump(mode="json"))
+    assert proposal.ready and proposal.extraction_eta == 7
+
+    cid = str(uuid4())
+    commit = request(agent, message_type=MessageType.ACCEPT, action="commit",
+                     commitment_id=cid, proposal_id=str(proposal.proposal_id),
+                     plan=plan.model_dump(mode="json"))
+    first = await agent.handle_message(commit)
+    second = await agent.handle_message(commit)
+    assert first.message_type == second.message_type == MessageType.ACCEPT
+    assert len(agent.ledger) == 1
+    assert agent.status == AgentStatus.AVAILABLE
+
+
+@pytest.mark.asyncio
+async def test_released_commitment_cannot_be_reactivated_and_unknown_release_tombstones():
+    agent = RescueAgent("RES-01")
+    proposal = (await agent.handle_message(request(agent))).payload["proposal"]
+    plan = response_plan(proposal).model_dump(mode="json")
+    cid = str(uuid4())
+    commit = request(agent, message_type=MessageType.ACCEPT, action="commit",
+                     commitment_id=cid, proposal_id=proposal["proposal_id"], plan=plan)
+    assert (await agent.handle_message(commit)).message_type == MessageType.ACCEPT
+    release = request(agent, message_type=MessageType.INFORM, action="release",
+                      commitment_id=cid, proposal_id=proposal["proposal_id"], plan=plan)
+    assert (await agent.handle_message(release)).message_type == MessageType.ACCEPT
+    assert (await agent.handle_message(commit)).message_type == MessageType.REFUSE
+    unknown_id = str(uuid4())
+    unknown_release = request(agent, message_type=MessageType.INFORM, action="release",
+                              commitment_id=unknown_id, proposal_id="not-issued")
+    assert (await agent.handle_message(unknown_release)).message_type == MessageType.ACCEPT
+
+
+@pytest.mark.asyncio
+async def test_extraction_requires_commitment_safety_and_execution_authorization():
+    agent = RescueAgent("RES-01")
+    proposal = (await agent.handle_message(request(agent))).payload["proposal"]
+    plan = response_plan(proposal).model_dump(mode="json")
+    cid = str(uuid4())
+    commit = request(agent, message_type=MessageType.ACCEPT, action="commit",
+                     commitment_id=cid, proposal_id=proposal["proposal_id"], plan=plan)
+    await agent.handle_message(commit)
+    with pytest.raises(ValueError, match="unsafe"):
+        agent.begin_extraction(cid, scene_is_safe=False, execution_authorized=True)
+    with pytest.raises(ValueError, match="authorized"):
+        agent.begin_extraction(cid, scene_is_safe=True, execution_authorized=False)
+    agent.begin_extraction(cid, scene_is_safe=True, execution_authorized=True)
+    assert agent.status == AgentStatus.BUSY
+    agent.complete_extraction(cid)
+    assert agent.status == AgentStatus.AVAILABLE
+    assert not agent.ledger.active()
+
+
+@pytest.mark.asyncio
+async def test_rescue_reports_acceptance_progress_and_patient_readiness_to_commander():
+    from tests.test_hospital_agent import CASE as case_id
+    from tests.test_hospital_agent import CASE_PATIENT as patient_id
+    from tests.test_hospital_agent import environment
+
+    commander, _, _ = environment()
+    commander.registry.unregister("RES-01")
+    rescue = RescueAgent("RES-01", update_sink=commander.process_update)
+    commander.register_agent(rescue)
+    decision = await commander.coordinate_patient(case_id, patient_id)
+    assert decision.confirmed, decision.reason
+    commitment_id = str(next(c.commitment_id for c in commander.state.list_commitments(
+        decision.plan.plan_id) if c.agent == AgentType.RESCUE))
+
+    assert len(rescue.outbox) == 1
+    await rescue.flush_updates()
+    rescue.begin_extraction(commitment_id, scene_is_safe=True, execution_authorized=True)
+    rescue.report_progress(commitment_id, 55)
+    rescue.complete_extraction(commitment_id, patient_ready_for_transport=True)
+    await rescue.flush_updates()
+
+    patient = commander.state.get_patient(case_id, patient_id)
+    assert patient.extracted and patient.ready_for_transport
+    updates = commander.decision.updates.snapshot()["rescue_progress"]
+    assert updates[0]["phase"] == "accepted"
+    assert updates[-1]["phase"] == "completed" and updates[-1]["progress"] == 100
+    assert any(event["event_type"] == "rescue_status_updated"
+               for event in commander.trace.snapshot())
+
+
+@pytest.mark.asyncio
+async def test_rescue_failure_is_reported_and_triggers_replanning():
+    from tests.test_hospital_agent import CASE as case_id
+    from tests.test_hospital_agent import CASE_PATIENT as patient_id
+    from tests.test_hospital_agent import environment
+
+    commander, _, _ = environment()
+    commander.registry.unregister("RES-01")
+    rescue = RescueAgent("RES-01", update_sink=commander.process_update)
+    commander.register_agent(rescue)
+    decision = await commander.coordinate_patient(case_id, patient_id)
+    assert decision.confirmed, decision.reason
+    commitment_id = str(next(c.commitment_id for c in commander.state.list_commitments(
+        decision.plan.plan_id) if c.agent == AgentType.RESCUE))
+    await rescue.flush_updates()
+    rescue.begin_extraction(commitment_id, scene_is_safe=True, execution_authorized=True)
+    await rescue.flush_updates()
+    rescue.fail_extraction(commitment_id, "Access route became blocked")
+    results = await rescue.flush_updates()
+
+    assert results and results[0][0].status == "blocked"
+    assert rescue.status == AgentStatus.FAILED
+    assert any(event["event_type"] == "failure" and "Rescue extraction failed" in event["description"]
+               for event in commander.trace.snapshot())
+
+
+@pytest.mark.asyncio
+async def test_rescue_proposal_declines_unsupported_access_requirements():
+    agent = RescueAgent("RES-01", access_capabilities={"standard"})
+    message = request(agent).model_copy(update={
+        "payload": {"patient_priority": "critical", "pickup_location": "ZONE-A",
+                    "access_requirements": ["confined_space"]}})
+    reply = await agent.handle_message(message)
+    assert reply.payload["proposal"]["ready"] is False
+    assert reply.payload["access_requirements_met"] is False
+    assert reply.payload["constraints"] == ["unsupported_access:confined_space"]

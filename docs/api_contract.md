@@ -13,7 +13,7 @@ Academic simulation only. One in-memory Commander per application. Run one Uvico
 | GET | /health | Process health, Commander ID, registered agent count (not operational readiness) |
 | GET | /agents | agents array |
 | GET | /snapshot | Commander snapshot plus environment |
-| GET | /environment | closed_segments, revoked_reservations, processed_updates |
+| GET | /environment | closed_segments, revoked_reservations, rescue_progress, processed_updates |
 | POST | /incidents | Incident body, created incident (201) |
 | GET | /incidents | incidents array |
 | GET | /incidents/{case_id} | Incident |
