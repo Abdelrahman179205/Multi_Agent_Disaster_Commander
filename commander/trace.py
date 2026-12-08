@@ -44,6 +44,9 @@ class EventType(StrEnum):
     REPLANNING_FAILED = "replanning_failed"
 
     PATIENT_HANDOVER = "patient_handover"
+    RESCUE_READY = "rescue_ready"
+    VEHICLE_PROGRESS = "vehicle_progress"
+    PLAN_COMPLETED = "plan_completed"
 
 
 class TraceEvent(BaseModel):
