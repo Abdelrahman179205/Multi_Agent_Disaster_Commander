@@ -153,7 +153,7 @@ class OperationalState:
         plan = self.get_plan(plan_id)
         status = TaskStatus(status)
         allowed = {TaskStatus.PENDING: {TaskStatus.CONFIRMED, TaskStatus.FAILED},
-                   TaskStatus.CONFIRMED: {TaskStatus.FAILED}}
+                   TaskStatus.CONFIRMED: {TaskStatus.FAILED, TaskStatus.COMPLETED}}
         if status not in allowed.get(plan.status, set()):
             raise ValueError(f"Invalid plan transition: {plan.status} -> {status}")
         if status == TaskStatus.CONFIRMED:
@@ -165,6 +165,11 @@ class OperationalState:
             if any(p.plan_id != plan_id and p.status == TaskStatus.CONFIRMED
                    for p in self.list_plans(plan.case_id, plan.patient_id)):
                 raise ValueError("Patient already has a confirmed plan")
+        if status == TaskStatus.COMPLETED:
+            if not self.get_patient(plan.case_id, plan.patient_id).delivered:
+                raise ValueError("Plan completion requires patient delivery")
+            if not self.has_full_commitment_bundle(plan_id):
+                raise ValueError("Plan completion requires the accepted commitment bundle")
         plan.status = status
         self._plans[plan_id] = plan
         return plan.model_copy(deep=True)
