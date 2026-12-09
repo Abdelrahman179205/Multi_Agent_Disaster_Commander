@@ -1,25 +1,25 @@
-"""Combined real ambulance/hospital handover; rescue remains simulated."""
+"""Combined real rescue, ambulance and hospital execution through to handover."""
 import pytest
 
 from common.enums import AgentType, TaskStatus
 from common.models import Patient
 from commander.trace import EventType
 from simulation.execution import ExecutionCoordinator
-from tests.test_combined_integration import environment, CASE_ID, PATIENT, INCIDENT_ZONE
+from tests.test_combined_integration import environment, extract, CASE_ID, PATIENT, INCIDENT_ZONE
 
 
-async def arrive(execution, member3, plan):
+async def arrive(execution, commander, member3, plan):
     await execution.advance_vehicle(plan.plan_id, "depart", sim_time=0)
     await execution.advance_vehicle(plan.plan_id, "arrive_at_pickup", sim_time=4)
-    await execution.record_simulated_rescue_ready(plan.plan_id, sim_time=10)
+    await extract(execution, commander, plan, sim_time=10)
     await execution.advance_vehicle(plan.plan_id, "load_patient", sim_time=10)
     await member3.flush()
     await execution.advance_vehicle(plan.plan_id, "arrive_at_hospital", sim_time=18)
     await member3.flush()
 
 
-async def finish(execution, member3, plan):
-    await arrive(execution, member3, plan)
+async def finish(execution, commander, member3, plan):
+    await arrive(execution, commander, member3, plan)
     outcome = await execution.complete_handover(plan.plan_id, sim_time=18)
     await member3.flush()
     return outcome
@@ -29,7 +29,7 @@ async def finish(execution, member3, plan):
 async def test_delivery_completes_plan_and_releases_resources():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        result = await finish(execution, member3, plan)
+        result = await finish(execution, commander, member3, plan)
         assert result.status == "completed" and not result.unresolved_commitments
         assert commander.state.get_plan(plan.plan_id).status == TaskStatus.COMPLETED
         assert commander.state.get_patient(CASE_ID, PATIENT).delivered
@@ -48,7 +48,7 @@ async def test_delivery_completes_plan_and_releases_resources():
 async def test_completed_resources_can_be_reused_for_second_patient():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await finish(execution, member3, plan)
+        await finish(execution, commander, member3, plan)
         # Force the same ambulance to be used; demonstrate reuse, not just a new vehicle.
         for ambulance in member3.fleet:
             if ambulance.agent_id != plan.vehicle.agent_id:
@@ -68,7 +68,7 @@ async def test_completed_resources_can_be_reused_for_second_patient():
 async def test_premature_handover_rejected_without_admission():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await execution.record_simulated_rescue_ready(plan.plan_id)
+        await extract(execution, commander, plan)
         with pytest.raises(ValueError, match="must arrive"):
             await execution.complete_handover(plan.plan_id)
         assert not commander.state.get_patient(CASE_ID, PATIENT).delivered
@@ -91,7 +91,7 @@ async def test_loading_without_rescue_clearance_refused():
 async def test_revoked_bed_after_pickup_does_not_drop_custody():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await arrive(execution, member3, plan)
+        await arrive(execution, commander, member3, plan)
         hospital = member4.hospital(plan.hospital.agent_id)
         hospital.mark_full()
         await member4.flush()
@@ -107,15 +107,17 @@ async def test_revoked_bed_after_pickup_does_not_drop_custody():
 async def test_cleanup_failure_requires_retry_without_repeating_handover():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await arrive(execution, member3, plan)
+        await arrive(execution, commander, member3, plan)
         rescue = commander.registry.get(plan.rescue.agent_id)
-        rescue.commitment_agent.mode = "release_refused"
+        # The team reports it is still inside, so it refuses the release.
+        rescue._executing = str(next(c.commitment_id for c in commander.state.list_commitments(
+            plan.plan_id) if c.agent == AgentType.RESCUE))
         first = await execution.complete_handover(plan.plan_id)
         assert first.status == "cleanup_required" and len(first.unresolved_commitments) == 1
         assert commander.state.get_patient(CASE_ID, PATIENT).delivered
         assert commander.state.get_plan(plan.plan_id).status == TaskStatus.COMPLETED
         assert commander.decision.commitments.is_quarantined(rescue.agent_id)
-        rescue.commitment_agent.mode = "valid"
+        rescue._executing = None
         retry = await execution.complete_handover(plan.plan_id)
         await member3.flush()
         assert retry.status == "completed" and not retry.unresolved_commitments
@@ -128,7 +130,7 @@ async def test_cleanup_failure_requires_retry_without_repeating_handover():
 async def test_hospital_admission_can_be_reconciled_after_vehicle_error(monkeypatch):
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await arrive(execution, member3, plan)
+        await arrive(execution, commander, member3, plan)
         ambulance = member3.fleet.get(plan.vehicle.agent_id)
         original = ambulance.complete_handover
         def fail(**kwargs):
@@ -151,7 +153,7 @@ async def test_hospital_admission_can_be_reconciled_after_vehicle_error(monkeypa
 async def test_completed_plan_not_replanned_on_later_updates():
     async with environment() as (commander, _, member3, member4, plan):
         execution = ExecutionCoordinator(commander)
-        await finish(execution, member3, plan)
+        await finish(execution, commander, member3, plan)
         member3.road.close_road(*plan.route.transport_route[:2], case_id=CASE_ID)
         results = await member3.flush()
         assert not any(results.road + results.fleet)
@@ -166,3 +168,21 @@ async def test_state_refuses_completion_before_delivery():
         with pytest.raises(ValueError, match="requires patient delivery"):
             commander.state.update_plan_status(plan.plan_id, TaskStatus.COMPLETED)
         assert commander.state.get_plan(plan.plan_id).status == TaskStatus.CONFIRMED
+
+
+@pytest.mark.asyncio
+async def test_rescue_refused_in_unsafe_scene_and_patient_not_marked():
+    async with environment() as (commander, member2, member3, _, plan):
+        execution = ExecutionCoordinator(commander)
+        member2.agent.escalate_hazard(CASE_ID, "HAZ-GAS-01")
+        await member2.flush()
+        with pytest.raises(ValueError):
+            await execution.begin_rescue(plan.plan_id)
+        rescue = commander.registry.get(plan.rescue.agent_id)
+        assert rescue.snapshot()["executing_commitment"] is None
+        assert not commander.state.get_patient(CASE_ID, PATIENT).extracted
+
+
+@pytest.mark.asyncio
+async def test_coordinator_has_no_simulated_rescue_shortcut():
+    assert not hasattr(ExecutionCoordinator, "record_simulated_rescue_ready")

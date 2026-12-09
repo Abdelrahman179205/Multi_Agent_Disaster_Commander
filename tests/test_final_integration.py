@@ -81,9 +81,12 @@ async def test_actual_rescue_and_complete_execution(disruption):
             event_type=EventType.RESCUE_STATUS_UPDATED
         )
 
-        assert not trace.list_events(
-            event_type=EventType.RESCUE_READY
-        )
+        # The simulated "rescue_ready" shortcut no longer exists; extraction
+        # state comes only from the real rescue agent's progress updates.
+        assert not [
+            event for event in trace.snapshot()
+            if event["event_type"] == "rescue_ready"
+        ]
 
         print("\nActual rescue verified")
         print("Patient delivered")

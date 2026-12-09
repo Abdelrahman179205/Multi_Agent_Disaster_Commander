@@ -35,10 +35,14 @@ def plain_reason(text) -> str:
 
 
 def current_plan(snapshot, case_id, patient_id):
-    """The confirmed plan, or None. The second value is the latest plan of any status."""
+    """The plan in force (confirmed, or completed after handover), or None.
+
+    The second value is the latest plan of any status.
+    """
     plans = [p for p in snapshot.get("plans", [])
              if p["case_id"] == case_id and p["patient_id"] == patient_id]
-    confirmed = next((p for p in reversed(plans) if p["status"] == "confirmed"), None)
+    confirmed = next((p for p in reversed(plans)
+                      if p["status"] in ("confirmed", "completed")), None)
     return confirmed, (plans[-1] if plans else None)
 
 
@@ -153,6 +157,8 @@ def timeline(snapshot) -> list[dict]:
             group, icon = "Problems", "❌"
             text = f"{text}: {details['reason']}" if details.get("reason") else text
         rows.append({"sequence": event["sequence"], "time": event["timestamp"][11:19],
+                     "case_id": event.get("case_id") or "—",
+                     "conversation_id": event.get("conversation_id") or "—",
                      "kind": group, "icon": icon, "who": actor or "Commander", "text": text})
     return list(reversed(rows))
 
@@ -162,10 +168,32 @@ def measures(snapshot) -> dict:
     events = snapshot.get("events", [])
     patients = [p for i in snapshot.get("incidents", []) for p in i["patients"]]
     times = [r["milliseconds"] for r in replans(snapshot) if r["success"]]
+    created = {e.get("case_id"): e["timestamp"] for e in events
+               if e["event_type"] == "incident_created" and e.get("case_id")}
+    handovers = []
+    from datetime import datetime
+    for event in events:
+        patient = event.get("details", {}).get("patient", {})
+        case_id = event.get("case_id")
+        if (event["event_type"] == "patient_updated" and patient.get("delivered")
+                and case_id in created):
+            try:
+                start = datetime.fromisoformat(created[case_id].replace("Z", "+00:00"))
+                end = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
+                handovers.append(max(0, (end - start).total_seconds()))
+            except (TypeError, ValueError):
+                continue
     return {
         "delivered": sum(p["delivered"] for p in patients),
         "unresolved": sum(not p["delivered"] for p in patients),
         "rejected": sum(e["event_type"] == "plan_rejected" for e in events),
         "replans": len(times),
         "replan_ms": sum(times) / len(times) if times else None,
+        "handover_seconds": sum(handovers) / len(handovers) if handovers else None,
     }
+
+
+def plan_commitments(snapshot, plan) -> list[dict]:
+    """Return the contract ledger for a plan, including its conversation ID."""
+    return [{**c, "conversation_id": plan.get("conversation_id", "—")}
+            for c in snapshot.get("commitments", []) if c.get("plan_id") == plan.get("plan_id")]

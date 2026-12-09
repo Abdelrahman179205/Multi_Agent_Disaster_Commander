@@ -1,4 +1,4 @@
-"""HTTP-level integration against all available actual agents; rescue mocked."""
+"""HTTP-level integration against all five real agents."""
 from contextlib import asynccontextmanager
 import httpx
 import pytest
@@ -34,8 +34,8 @@ def root(plan):
 async def carrying(api, plan):
     for action in ("depart", "arrive_at_pickup"):
         await post(api, root(plan) + "/advance", {"action": action})
-    ready = await post(api, root(plan) + "/simulated-rescue-ready")
-    assert ready["simulated"]
+    ready = await post(api, root(plan) + "/rescue-extraction")
+    assert ready["patient"]["extracted"] and ready["patient"]["ready_for_transport"]
     return await post(api, root(plan) + "/advance", {"action": "load_patient"})
 
 
