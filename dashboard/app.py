@@ -136,7 +136,9 @@ def patient_card(snapshot, extra, incident, patient) -> None:
         plan = confirmed or latest
         if not plan:
             return
-        if not confirmed:
+        if plan["status"] == "completed":
+            st.caption("Response plan completed successfully.")
+        elif not confirmed:
             st.caption("Showing the last plan, which is no longer valid.")
         columns = st.columns(4)
         columns[0].metric("Rescue team", plan["rescue"]["agent_id"])

@@ -229,6 +229,20 @@ class OperationalState:
     def is_commitment_finished(self, commitment_id: UUID) -> bool:
         return commitment_id in self._finished
 
+    def relocate_extracted_patient(self, case_id: str, patient_id: str, location: str) -> Patient:
+        """Trusted simulation handoff: caller must hold the decision lock and custody."""
+        if not self.is_safe_access(case_id, location):
+            raise ValueError("Patient relocation requires a cleared location")
+        incident = self.get_incident(case_id)
+        for patient in incident.patients:
+            if patient.patient_id == patient_id:
+                if not patient.extracted or not patient.ready_for_transport or patient.delivered:
+                    raise ValueError("Only an extracted, undelivered patient may be relocated")
+                patient.location = location
+                self._incidents[case_id] = incident
+                return patient.model_copy(deep=True)
+        raise KeyError(f"Unknown patient: {patient_id}")
+
     def snapshot(self) -> dict:
         return {
             "incidents": [i.model_dump(mode="json") for i in self._incidents.values()],
