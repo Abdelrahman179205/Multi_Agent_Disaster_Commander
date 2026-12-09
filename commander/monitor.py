@@ -96,9 +96,10 @@ class PlanMonitor:
             plan.route.transport_route
         )
 
-        affected_segments = (
-            pickup_segments | transport_segments
-        ) & closed_segments
+        segments = pickup_segments | transport_segments
+        if self.bundle.updates is not None:
+            segments = self.bundle.updates.transport_routes.segments(plan)
+        affected_segments = segments & closed_segments
 
         for origin, destination in sorted(
             affected_segments
