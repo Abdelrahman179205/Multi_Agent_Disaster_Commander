@@ -1,4 +1,4 @@
-"""Explicit mock-rescue demo API. Bind to localhost, one worker only."""
+"""Operational simulation API using all five real agents. Bind to localhost, one worker only."""
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
@@ -7,7 +7,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 
-from common.enums import AgentType
 from simulation.operational import OperationalRuntime
 
 
@@ -40,7 +39,7 @@ def create_operational_app(runtime: OperationalRuntime) -> FastAPI:
 
     app = FastAPI(title="Multi-Agent Disaster Commander - Operational Simulation",
                   version="0.6.0", lifespan=lifespan,
-                  description="Local academic simulation; rescue readiness is simulated. Not physical dispatch.")
+                  description="Local academic simulation with the real rescue agent. Not physical dispatch.")
     app.state.runtime = runtime
 
     async def invoke(method, *args, **kwargs):
@@ -58,7 +57,7 @@ def create_operational_app(runtime: OperationalRuntime) -> FastAPI:
             return {"status": "closed" if runtime.closed else "ok",
                     "scenario_status": runtime.scenario_status,
                     "registered_agents": len(runtime.commander.registry),
-                    "rescue_execution": "simulated"}
+                    "rescue_execution": "agent"}
 
     @app.get("/snapshot")
     async def snapshot():
@@ -81,9 +80,9 @@ def create_operational_app(runtime: OperationalRuntime) -> FastAPI:
     async def advance(plan_id: UUID, body: AdvanceBody):
         return await invoke(runtime.advance, plan_id, body.action)
 
-    @app.post("/simulation/plans/{plan_id}/simulated-rescue-ready")
-    async def rescue_ready(plan_id: UUID):
-        return await invoke(runtime.rescue_ready, plan_id)
+    @app.post("/simulation/plans/{plan_id}/rescue-extraction")
+    async def rescue_extraction(plan_id: UUID):
+        return await invoke(runtime.rescue_extraction, plan_id)
 
     @app.post("/simulation/plans/{plan_id}/handover")
     async def handover(plan_id: UUID):
@@ -109,6 +108,5 @@ def create_operational_app(runtime: OperationalRuntime) -> FastAPI:
 
 
 def create_operational_demo_app() -> FastAPI:
-    # Explicit demonstration factory; the missing rescue implementation is not hidden.
-    from tests.test_communication_integration import IntegratedMockAgent
-    return create_operational_app(OperationalRuntime(IntegratedMockAgent("RES-01", AgentType.RESCUE)))
+    # Explicit demonstration factory: every agent is the real implementation.
+    return create_operational_app(OperationalRuntime())

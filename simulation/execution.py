@@ -11,6 +11,7 @@ from uuid import UUID
 
 from agents.emergency_vehicle import EmergencyVehicleAgent, TransportPhase
 from agents.hospital import HospitalAgent, ReservationState
+from agents.rescue import RescueAgent
 from commander.core import Commander
 from commander.trace import EventType
 from common.enums import AgentType, TaskStatus
@@ -89,24 +90,49 @@ class ExecutionCoordinator:
             raise ValueError("Ambulance mission does not match the accepted plan")
         return mission
 
-    async def record_simulated_rescue_ready(self, plan_id: UUID, *, sim_time=None):
-        """Temporary simulation input; not a real rescue completion report."""
+    def _rescue(self, plan):
+        commitment = self._commitment(plan, AgentType.RESCUE)
+        agent = self.commander.registry.get(commitment.agent_id)
+        if not isinstance(agent, RescueAgent):
+            raise ValueError("An actual rescue team implementation is required")
+        return agent, str(commitment.commitment_id)
+
+    async def begin_rescue(self, plan_id: UUID, *, sim_time=None) -> str:
+        """Authorize the plan's real rescue team to start extraction.
+
+        The rescue agent reports progress itself (``rescue_progress`` updates),
+        so patient extraction state has a single source. Flush the rescue
+        agent's outbox outside this call.
+        """
         self._time(sim_time)
         async with self.decision._lock:
             plan = self._confirmed(plan_id)
             patient = self.state.get_patient(plan.case_id, plan.patient_id)
-            if patient.ready_for_transport:
-                return patient
-            if not self.commander.is_safe_access(plan.case_id, patient.location):
+            if patient.extracted:
+                raise ValueError("Patient has already been extracted")
+            safe = self.commander.is_safe_access(plan.case_id, patient.location)
+            if not safe:
                 raise ValueError("Rescue cannot proceed without safety clearance")
             problems = self.decision.bundle.violations(plan, allow_owned_busy=True)
             if problems:
                 raise ValueError("Plan not eligible: " + "; ".join(problems))
-            patient = self.commander.update_patient(plan.case_id, plan.patient_id,
-                                                    extracted=True, ready_for_transport=True)
-            self._record(EventType.RESCUE_READY, plan, "Simulated rescue readiness recorded",
-                         sim_time=sim_time, agent_id=plan.rescue.agent_id, simulated=True)
-            return patient
+            agent, commitment_id = self._rescue(plan)
+            agent.begin_extraction(commitment_id, scene_is_safe=safe, execution_authorized=True)
+            return commitment_id
+
+    async def complete_rescue(self, plan_id: UUID, *, sim_time=None) -> str:
+        """Tell the plan's rescue team that extraction finished.
+
+        The Commander marks the patient extracted and ready for transport when
+        it processes the rescue agent's ``completed`` update; flush the agent
+        outside this call.
+        """
+        self._time(sim_time)
+        async with self.decision._lock:
+            plan = self._confirmed(plan_id)
+            agent, commitment_id = self._rescue(plan)
+            agent.complete_extraction(commitment_id)
+            return commitment_id
 
     async def advance_vehicle(self, plan_id: UUID, action: str, *, sim_time=None):
         """Advance one local ambulance step. Flush agent outboxes outside this call."""

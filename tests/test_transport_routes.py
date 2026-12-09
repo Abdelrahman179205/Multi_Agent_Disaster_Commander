@@ -6,14 +6,14 @@ from common.enums import TaskStatus
 from commander.trace import EventType
 from simulation.execution import ExecutionCoordinator
 from simulation.route_sync import sync_transport_route
-from tests.test_combined_integration import environment, CASE_ID, PATIENT
+from tests.test_combined_integration import environment, extract, CASE_ID, PATIENT
 
 
 async def carrying(commander, member3, plan):
     execution = ExecutionCoordinator(commander)
     await execution.advance_vehicle(plan.plan_id, "depart")
     await execution.advance_vehicle(plan.plan_id, "arrive_at_pickup")
-    await execution.record_simulated_rescue_ready(plan.plan_id)
+    await extract(execution, commander, plan)
     await execution.advance_vehicle(plan.plan_id, "load_patient")
     await member3.flush()
     return execution

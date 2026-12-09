@@ -6,9 +6,9 @@ Run from the project root in the existing virtual environment:
 python -m uvicorn api.operational:create_operational_demo_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Use `/docs` for OpenAPI. This explicit demo uses actual mitigation, vehicle,
-road and hospital agents and a temporary test rescue agent. It does not
-replace the existing `api.main` or implement the missing dashboard.
+Use `/docs` for OpenAPI. This demo uses the real agents of all five members:
+mitigation, rescue, vehicles, road and hospitals. It does not replace the
+existing `api.main`; the Streamlit dashboard uses `api.demo`.
 
 | Method | Path | Body |
 |---|---|---|
@@ -18,7 +18,7 @@ replace the existing `api.main` or implement the missing dashboard.
 | POST | /simulation/patients/{patient_id}/coordinate | none |
 | POST | /simulation/patients/{patient_id}/retry | none |
 | POST | /simulation/plans/{plan_id}/advance | `{"action":"depart"}` (also arrive_at_pickup, load_patient, arrive_at_hospital) |
-| POST | /simulation/plans/{plan_id}/simulated-rescue-ready | none |
+| POST | /simulation/plans/{plan_id}/rescue-extraction | none (real rescue team begins and completes extraction) |
 | POST | /simulation/plans/{plan_id}/handover | none |
 | POST | /simulation/roads | `{"origin":"ZONE-A","destination":"ZONE-C","closed":true}` |
 | POST | /simulation/hospitals/{hospital_id}/full | none |

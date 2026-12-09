@@ -11,20 +11,26 @@ from agents.incident_mitigation.integration import Member2Integration
 from agents.incident_mitigation.scenario import CASE_ID, run_initial_mitigation
 from agents.member3_integration import Member3Integration
 from commander.core import Commander
-from common.enums import AgentType, TaskStatus
+from agents.rescue import RescueAgent
+from common.enums import TaskStatus
 from simulation.execution import ExecutionCoordinator
 from simulation.route_sync import sync_transport_route
 
 
 class OperationalRuntime:
-    def __init__(self, rescue_agent):
-        if rescue_agent.agent_type != AgentType.RESCUE:
-            raise ValueError("A rescue agent is required")
+    def __init__(self, rescue_agent: RescueAgent | None = None):
         self.lock = asyncio.Lock()
         self.commander = Commander()
+        if rescue_agent is None:
+            rescue_agent = RescueAgent("RES-01", commander_id=self.commander.agent_id)
+        if not isinstance(rescue_agent, RescueAgent):
+            raise ValueError("The actual rescue agent implementation is required")
         self.member3 = Member3Integration.create(self.commander)
         self.member2 = Member2Integration.create(self.commander, guard=self.member3.guard)
         self.member4 = Member4Integration.create(self.commander)
+        rescue_agent.update_sink = self.commander.process_update
+        rescue_agent.flush_guard = self.member3.guard
+        self.rescue = rescue_agent
         self.commander.register_agent(rescue_agent)
         self.execution = ExecutionCoordinator(self.commander)
         self.scenario_status = "not_started"
@@ -51,10 +57,11 @@ class OperationalRuntime:
     async def flush(self):
         self._ready()
         mitigation = await self.member2.flush()
+        rescue = await self.rescue.flush_updates()
         hospital = await self.member4.flush()
         transport = await self.member3.flush()
-        outcomes = [r for batch in mitigation + hospital + transport.road + transport.fleet
-                    for r in batch]
+        outcomes = [r for batch in mitigation + rescue + hospital + transport.road
+                    + transport.fleet for r in batch]
         reconciled, skipped = [], []
         for plan in self.commander.state.list_plans():
             if plan.status != TaskStatus.CONFIRMED:
@@ -87,10 +94,20 @@ class OperationalRuntime:
         phase = await self.execution.advance_vehicle(plan_id, action)
         return {"phase": phase, "updates": await self.flush()}
 
-    async def rescue_ready(self, plan_id):
+    async def rescue_extraction(self, plan_id):
+        """Run the plan's real rescue team: begin, then complete extraction.
+
+        Each step is reported by the rescue agent as a rescue_progress update;
+        the Commander, not this runtime, marks the patient extracted.
+        """
         self._ready()
-        patient = await self.execution.record_simulated_rescue_ready(plan_id)
-        return {"patient": patient, "simulated": True, "updates": await self.flush()}
+        await self.execution.begin_rescue(plan_id)
+        await self.rescue.flush_updates()
+        await self.execution.complete_rescue(plan_id)
+        updates = await self.flush()
+        plan = self.commander.state.get_plan(plan_id)
+        return {"patient": self.commander.state.get_patient(plan.case_id, plan.patient_id),
+                "rescue": self.rescue.snapshot(), "updates": updates}
 
     async def handover(self, plan_id):
         self._ready()
@@ -122,7 +139,8 @@ class OperationalRuntime:
                 for health in [self.commander.replanning.monitor.assess(plan.plan_id)]]
 
     def snapshot(self):
-        return {"mode": "academic_simulation", "rescue_execution": "simulated",
+        return {"mode": "academic_simulation", "rescue_execution": "agent",
+                "rescue": self.rescue.snapshot(),
                 "scenario_status": self.scenario_status, "closed": self.closed,
                 **self.commander.snapshot(),
                 "environment": self.commander.decision.updates.snapshot(),

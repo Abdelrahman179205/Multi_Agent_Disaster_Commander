@@ -1,7 +1,4 @@
-﻿"""Combined integration tests for Members 1-4.
-
-Only the rescue agent is mocked until Member 5 is integrated.
-"""
+"""Combined integration tests for Members 1-5, all with their real agents."""
 
 from contextlib import asynccontextmanager
 
@@ -20,7 +17,7 @@ from agents.incident_mitigation.scenario import (
     secondary_gas_leak,
 )
 from agents.hospital.integration import Member4Integration
-from tests.test_communication_integration import IntegratedMockAgent
+from agents.rescue import RescueAgent
 
 
 PATIENT = "PAT-001"
@@ -40,9 +37,9 @@ async def environment():
         member4 = Member4Integration.create(commander)
 
         commander.register_agent(
-            IntegratedMockAgent(
+            RescueAgent(
                 "RES-01",
-                AgentType.RESCUE,
+                update_sink=commander.process_update,
             )
         )
 
@@ -60,6 +57,21 @@ async def environment():
 
     finally:
         await member3.close()
+
+
+async def extract(execution, commander, plan, *, sim_time=None):
+    """Run the plan's real rescue team through extraction.
+
+    The rescue agent reports each step as a rescue_progress update, and the
+    Commander marks the patient extracted when it processes "completed".
+    """
+    rescue = commander.registry.get(plan.rescue.agent_id)
+    await execution.begin_rescue(plan.plan_id, sim_time=sim_time)
+    await rescue.flush_updates()
+    await execution.complete_rescue(plan.plan_id, sim_time=sim_time)
+    await rescue.flush_updates()
+    assert rescue.rejected_updates == []
+    return commander.state.get_patient(plan.case_id, plan.patient_id)
 
 
 def flatten(batches):
