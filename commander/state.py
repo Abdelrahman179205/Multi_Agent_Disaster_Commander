@@ -153,7 +153,7 @@ class OperationalState:
         plan = self.get_plan(plan_id)
         status = TaskStatus(status)
         allowed = {TaskStatus.PENDING: {TaskStatus.CONFIRMED, TaskStatus.FAILED},
-                   TaskStatus.CONFIRMED: {TaskStatus.FAILED}}
+                   TaskStatus.CONFIRMED: {TaskStatus.FAILED, TaskStatus.COMPLETED}}
         if status not in allowed.get(plan.status, set()):
             raise ValueError(f"Invalid plan transition: {plan.status} -> {status}")
         if status == TaskStatus.CONFIRMED:
@@ -165,6 +165,11 @@ class OperationalState:
             if any(p.plan_id != plan_id and p.status == TaskStatus.CONFIRMED
                    for p in self.list_plans(plan.case_id, plan.patient_id)):
                 raise ValueError("Patient already has a confirmed plan")
+        if status == TaskStatus.COMPLETED:
+            if not self.get_patient(plan.case_id, plan.patient_id).delivered:
+                raise ValueError("Plan completion requires patient delivery")
+            if not self.has_full_commitment_bundle(plan_id):
+                raise ValueError("Plan completion requires the accepted commitment bundle")
         plan.status = status
         self._plans[plan_id] = plan
         return plan.model_copy(deep=True)
@@ -223,6 +228,20 @@ class OperationalState:
 
     def is_commitment_finished(self, commitment_id: UUID) -> bool:
         return commitment_id in self._finished
+
+    def relocate_extracted_patient(self, case_id: str, patient_id: str, location: str) -> Patient:
+        """Trusted simulation handoff: caller must hold the decision lock and custody."""
+        if not self.is_safe_access(case_id, location):
+            raise ValueError("Patient relocation requires a cleared location")
+        incident = self.get_incident(case_id)
+        for patient in incident.patients:
+            if patient.patient_id == patient_id:
+                if not patient.extracted or not patient.ready_for_transport or patient.delivered:
+                    raise ValueError("Only an extracted, undelivered patient may be relocated")
+                patient.location = location
+                self._incidents[case_id] = incident
+                return patient.model_copy(deep=True)
+        raise KeyError(f"Unknown patient: {patient_id}")
 
     def snapshot(self) -> dict:
         return {

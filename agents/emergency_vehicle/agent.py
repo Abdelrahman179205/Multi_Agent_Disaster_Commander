@@ -649,6 +649,38 @@ class EmergencyVehicleAgent(BaseAgent):
         return self._transition(TransportPhase.OUT_OF_SERVICE, sim_time=sim_time,
                                 note=self.out_of_service_reason, case_id=case_id)
 
+    def transfer_to_support(self, patient_id: str, location: str, support_id: str,
+                            *, sim_time: float | None = None) -> None:
+        """Trusted simulated handoff to an already-present, verified support custodian.
+
+        The recovery coordinator must verify and establish support custody first.
+        This is deliberately distinct from hospital completion; a broken vehicle
+        stays out of service, and this mission is not marked as delivered.
+        """
+        mission = self.mission
+        if (mission is None or not mission.patient_on_board or mission.patient_id != patient_id
+                or self.location != location or not self.ledger.is_active(mission.commitment_id)
+                or self.phase not in {TransportPhase.TRANSPORTING, TransportPhase.AT_HOSPITAL,
+                                      TransportPhase.OUT_OF_SERVICE}
+                or not isinstance(support_id, str) or not support_id.strip()):
+            raise InvalidTransitionError("A matching onboard patient and verified support handoff are required")
+        previous = self.phase
+        note = f"Patient custody transferred to {support_id}"
+        update = None
+        if previous != TransportPhase.OUT_OF_SERVICE:
+            update = self._prepare_status_update(AgentStatus.AVAILABLE, mission.case_id, patient_id)
+        mission.patient_on_board = False
+        mission.outcome = "transferred"
+        self.ledger.close(mission.commitment_id, "released")
+        self.mission_history.append(mission)
+        self.mission = None
+        if previous != TransportPhase.OUT_OF_SERVICE:
+            self.phase = TransportPhase.AVAILABLE
+        self.history.append(PhaseTransition(previous=previous, phase=self.phase,
+                                             location=self.location, sim_time=sim_time, note=note))
+        if update is not None:
+            self.outbox.append(update)
+
     def restore_service(
         self,
         *,

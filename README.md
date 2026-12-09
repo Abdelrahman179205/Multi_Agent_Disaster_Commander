@@ -36,26 +36,71 @@ hospitals through a central Commander Agent.
 - Member 4: Hospital Agent
 - Member 5: Rescue Agent and Dashboard
 
-## Run the Member 5 dashboard
+## Setup (once)
 
-From the repository root, start the sample API and dashboard in separate terminals:
+Requires Python 3.12. From the repository root, in PowerShell:
 
-```text
-python -m uvicorn api.demo:create_demo_app --factory --host 127.0.0.1 --port 8000
-streamlit run dashboard/app.py
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-The demo server runs the real agents of all five members. In the dashboard sidebar:
+## Run the tests
+
+```powershell
+python -m pytest -q
+```
+
+All tests should pass (708 at the time of writing). A single area can be run
+on its own, e.g. `python -m pytest tests/test_incident_mitigation_agent.py -v`.
+
+## Run the system
+
+Every mode runs the real agents of all five members and is local and
+in-memory. Run one mode at a time; stop it with Ctrl+C before starting another.
+
+| Mode | Start (Windows) | Open |
+|------|-----------------|------|
+| Command Center (main presentation) | `Start_Project.bat` | http://127.0.0.1:8501 |
+| City map, 1–3 patients | `Start_City.bat` | http://127.0.0.1:8010 |
+| Expanded city, 5 hospitals, 1–12 patients | `Start_City_Expanded.bat` | http://127.0.0.1:8011 |
+| Parallel city, 4 ambulances, 1–12 patients | `Start_City_Parallel.bat` | http://127.0.0.1:8012 |
+| Step-by-step dashboard | see below | http://127.0.0.1:8501 |
+
+Details for each mode are in `docs/command_center.md`, `docs/city_simulator.md`,
+`docs/expanded_city.md` and `docs/parallel_city.md`.
+
+### Step-by-step dashboard
+
+Start the demo API and the dashboard in two terminals:
+
+```powershell
+python -m uvicorn api.demo:create_demo_app --factory --host 127.0.0.1 --port 8000
+```
+
+```powershell
+python -m streamlit run dashboard/app.py
+```
+
+In the dashboard sidebar:
 
 1. **Run the scenario**: press the highlighted button until the patient is handed over.
 2. **Cause a problem**: full hospital, closed road, returning gas leak, or rescue failure.
 3. **Recover**: make the scene safe, return the team to service, or request a new plan.
 
-For the presentation, press *Report the incident*, *Ask agents for a plan*, then *Hospital becomes full*, and open the **Replanning** tab.
+Set `COMMANDER_API_URL` to connect to a different API instance. Without the demo
+endpoints the dashboard is read-only.
 
-Set `COMMANDER_API_URL` to connect to a different API instance. Without the demo endpoints the dashboard is read-only.
+### Technical API
 
-Register the rescue team with `from agents.rescue import RescueAgent` and `commander.register_agent(RescueAgent("RES-01", update_sink=commander.process_update))`. Flush its queued updates after Commander operations have completed. `begin_extraction()` requires a safe-scene check, supported access requirements, and explicit execution authorization. Use `report_progress()`, `complete_extraction()`, or `fail_extraction()` to report the rescue lifecycle. Completion updates the patient's extraction and transport-readiness state; failure is traced and sent through the Commander's existing replanning path. A plan commitment alone does not start task execution. After a failure, `restore_service()` returns the team once the Commander has released the commitment.
+`python -m uvicorn api.operational:create_operational_demo_app --factory --port 8000`
+serves the operational simulation API; open http://127.0.0.1:8000/docs.
+Endpoints are listed in `docs/operational_api.md`.
+
+## Rescue agent
+
+Register the rescue team with `from agents.rescue import RescueAgent` and `commander.register_agent(RescueAgent("RES-01", update_sink=commander.process_update))`. Flush its queued updates after Commander operations have completed. `begin_extraction()` requires a safe-scene check, supported access requirements, and explicit execution authorization. Use `report_progress()`, `complete_extraction()`, or `fail_extraction()` to report the rescue lifecycle. Completion updates the patient's extraction and transport-readiness state; failure is traced and sent through the Commander's existing replanning path. A plan commitment alone does not start task execution. After a failure, `restore_service()` returns the team once the Commander has released the commitment. In the simulators, `ExecutionCoordinator.begin_rescue()` and `complete_rescue()` drive this agent for a confirmed plan.
 
 ## Disclaimer
 

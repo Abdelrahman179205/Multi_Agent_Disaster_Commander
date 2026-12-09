@@ -348,19 +348,29 @@ class Member3Integration:
             raise PreviousFlushFailedError(
                 "The previous scheduled flush failed and has not been acknowledged; "
                 "call clear_flush_error() first") from self.last_flush_error
-        task = asyncio.get_running_loop().create_task(self.supervisor.flush(sim_time=sim_time))
+        task = asyncio.get_running_loop().create_task(
+            self._run_scheduled_flush(sim_time=sim_time)
+        )
         task.add_done_callback(self._scheduled_done)
         self._scheduled = task
         return task
 
-    def _scheduled_done(self, task: asyncio.Task) -> None:
-        if task.cancelled():
-            return
-        error = task.exception()                   # marks the exception as retrieved
-        if error is not None:
+    async def _run_scheduled_flush(
+        self, *, sim_time: float | None = None
+    ) -> FlushResult:
+        try:
+            return await self.supervisor.flush(sim_time=sim_time)
+        except asyncio.CancelledError:
+            raise
+        except BaseException as error:
             self.last_flush_error = error
             self.flush_errors.append(error)
             logger.warning("Scheduled Member 3 flush failed: %r", error)
+            raise
+
+    def _scheduled_done(self, task: asyncio.Task) -> None:
+        if not task.cancelled():
+            task.exception()  # Retrieve the already-recorded exception.
 
     def clear_flush_error(self) -> BaseException | None:
         """Acknowledge and return the last scheduled-flush error."""

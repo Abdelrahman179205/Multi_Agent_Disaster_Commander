@@ -19,6 +19,8 @@ from agents.member3_integration import Member3Integration
 from agents.rescue import RescueAgent
 from api.main import create_app
 from commander.core import Commander
+from simulation.execution import ExecutionCoordinator
+from simulation.route_sync import sync_transport_route
 from common.enums import AgentStatus, AgentType, TaskStatus
 
 PATIENT_ID = "PAT-001"
@@ -40,6 +42,7 @@ class DemoScenario:
         self.member2 = Member2Integration.create(c, guard=self.member3.guard)
         self.rescue = RescueAgent("RES-01", update_sink=c.process_update)
         c.register_agent(self.rescue)
+        self.execution = ExecutionCoordinator(c)
 
     def reset(self) -> None:
         # Re-initialise in place: the API routes hold this Commander instance.
@@ -109,8 +112,12 @@ class DemoScenario:
             if failed and not rescue.ledger.active():
                 actions.append("restore_team")
         ambulance = self._ambulance()
-        if patient.ready_for_transport and not patient.delivered and ambulance and ambulance.mission:
-            actions.append("hand_over" if ambulance.mission.patient_on_board else "transport")
+        if (patient.ready_for_transport and not patient.delivered
+                and plan and ambulance and ambulance.mission):
+            if ambulance.mission.patient_on_board:
+                actions.append("hand_over")
+            elif safe and self.commander.replanning.monitor.assess(plan.plan_id).is_valid:
+                actions.append("transport")
         if safe and not patient.delivered:
             actions.append("gas_leak")
         if plan and not patient.extracted:
@@ -191,34 +198,44 @@ class DemoScenario:
         return "Rescue team is back in service."
 
     async def _do_transport(self):
-        ambulance = self._ambulance()
-        phase = ambulance.phase.value
-        if phase == "assigned":
-            ambulance.depart()
-        if ambulance.phase.value == "en_route_to_pickup":
-            ambulance.arrive_at_pickup()
-        ambulance.load_patient(patient_ready_for_transport=self._patient().ready_for_transport)
+        # Member 1's execution adapter checks the plan before every ambulance step.
+        ambulance, plan = self._ambulance(), self._assigned_plan()
+        steps = {"assigned": ("depart", "arrive_at_pickup", "load_patient"),
+                 "en_route_to_pickup": ("arrive_at_pickup", "load_patient"),
+                 "at_pickup": ("load_patient",)}.get(ambulance.phase.value, ())
+        try:
+            for step in steps:
+                await self.execution.advance_vehicle(plan.plan_id, step)
+        except ValueError as exc:
+            await self.member3.flush()
+            return f"{ambulance.agent_id} cannot continue yet: {exc}"
         await self.member3.flush()
-        return f"{ambulance.agent_id} picked up the patient and is driving to hospital."
+        await sync_transport_route(self.commander, plan.plan_id)
+        return (
+            f"{ambulance.agent_id} picked up the patient "
+            "and is driving to hospital."
+        )
 
     async def _do_hand_over(self):
-        ambulance = self._ambulance()
-        plan = self._assigned_plan()
-        hospital = self.member4.hospital(ambulance.mission.hospital_id)
-        ambulance.arrive_at_hospital()
+        # complete_handover admits the patient, closes the ambulance mission,
+        # marks the plan completed (so it is never replanned) and releases
+        # every commitment, so the agents can serve the next patient.
+        ambulance, plan = self._ambulance(), self._assigned_plan()
+        hospital_id = plan.hospital.agent_id
         try:
-            hospital.admit_patient(self.patient_id, case_id=CASE_ID)
+            if ambulance.phase.value != "at_hospital":
+                await self.execution.advance_vehicle(plan.plan_id, "arrive_at_hospital")
+            await self.member3.flush()
+            await sync_transport_route(self.commander, plan.plan_id)
+            result = await self.execution.complete_handover(plan.plan_id)
         except ValueError as exc:
-            return f"{hospital.agent_id} cannot admit the patient: {exc}"
-        ambulance.complete_handover()
-        self.commander.update_patient(CASE_ID, self.patient_id, delivered=True)
+            return f"{hospital_id} cannot complete the handover: {exc}"
         await self.member3.flush()
-        # A confirmed hospital handover ends this demo plan's reservations, so
-        # the shared rescue team and other agents can serve the next patient.
-        for commitment in self.commander.state.list_commitments(plan.plan_id):
-            if commitment.status == "accepted":
-                await self.commander.decision.commitments.release(commitment.commitment_id)
-        return f"Patient handed over to {hospital.agent_id}."
+        await self.rescue.flush_updates()
+        if result.status != "completed":
+            return (f"Patient handed over to {hospital_id}, but "
+                    f"{len(result.unresolved_commitments)} release(s) still need a retry.")
+        return f"Patient handed over to {hospital_id}."
 
     async def _do_gas_leak(self):
         await secondary_gas_leak(self.member2)

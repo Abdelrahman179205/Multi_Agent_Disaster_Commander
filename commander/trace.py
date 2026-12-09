@@ -44,6 +44,9 @@ class EventType(StrEnum):
     REPLANNING_FAILED = "replanning_failed"
 
     PATIENT_HANDOVER = "patient_handover"
+    ROUTE_RECONCILED = "route_reconciled"
+    VEHICLE_PROGRESS = "vehicle_progress"
+    PLAN_COMPLETED = "plan_completed"
     RESCUE_STATUS_UPDATED = "rescue_status_updated"
 
 

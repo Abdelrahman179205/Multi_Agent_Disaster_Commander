@@ -35,10 +35,14 @@ def plain_reason(text) -> str:
 
 
 def current_plan(snapshot, case_id, patient_id):
-    """The confirmed plan, or None. The second value is the latest plan of any status."""
+    """The plan in force (confirmed, or completed after handover), or None.
+
+    The second value is the latest plan of any status.
+    """
     plans = [p for p in snapshot.get("plans", [])
              if p["case_id"] == case_id and p["patient_id"] == patient_id]
-    confirmed = next((p for p in reversed(plans) if p["status"] == "confirmed"), None)
+    confirmed = next((p for p in reversed(plans)
+                      if p["status"] in ("confirmed", "completed")), None)
     return confirmed, (plans[-1] if plans else None)
 
 
