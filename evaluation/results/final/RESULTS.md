@@ -1,6 +1,6 @@
 # Results (generated)
 
-Run: 2026-12-20T18:12:18+00:00 UTC, commit `8407339`, Python 3.12.10, Windows-11-10.0.26300-SP0. Seeds 2001-2030 (30 trials per policy, unseen during development). Agent timeout 0.5 s. Runtime 427.0 s.
+Run: 2026-12-20T18:20:12+00:00 UTC, commit `c56c3b8`, Python 3.12.10, Windows-11-10.0.26300-SP0. Seeds 2001-2030 (30 trials per policy, unseen during development). Agent timeout 0.5 s. Runtime 423.2 s.
 
 Sources: `evaluation/results/final/summary.json`, `accuracy_trials.csv`, `disruption_events.csv`, `scalability.csv`, `robustness.csv`. Reproduce with `python -m evaluation.final_criteria` then `python -m evaluation.report_tables`.
 
@@ -28,11 +28,11 @@ Units: simulated minutes (min) for response times; wall-clock milliseconds (ms) 
 | Violations actually executed | 0 | 0 | 0 |
 | Failed handovers | 0 | 0 | 0 |
 | Replans | 32 | 32 | 37 |
-| Replan time, median (ms) | 26.84 | 26.61 | 23.23 |
-| Replan time, 95th percentile (ms) | 35.08 | 35.89 | 34.74 |
+| Replan time, median (ms) | 23.9 | 27.25 | 27.28 |
+| Replan time, 95th percentile (ms) | 31.86 | 34.73 | 34.8 |
 | Decisions that produced a feasible plan | 202 | 202 | 202 |
-| Time to a feasible plan, median (s) | 0.0332 | 0.0325 | 0.0331 |
-| Time to a feasible plan, 95th percentile (s) | 0.0812 | 0.081 | 0.0809 |
+| Time to a feasible plan, median (s) | 0.0328 | 0.0319 | 0.0327 |
+| Time to a feasible plan, 95th percentile (s) | 0.0802 | 0.0801 | 0.0803 |
 
 Best and failed trials (best = fully resolved trial with the lowest median minutes to handover, ties broken by lower seed; chosen by this rule, not by hand; failed = any patient left unresolved):
 
@@ -55,14 +55,20 @@ Revised rules (2026-12-20): (a) a commitment an agent refused is not retried wit
 | Median min to handover | 71.0 | 73.25 | +3.2% |
 | Commitments refused by agents | 30 | 5 | -83.3% |
 | Commit requests sent | 838 | 813 | -3.0% |
-| 95th-percentile s to a feasible plan | 0.081 | 0.0812 | +0.2% |
-| 95th-percentile replan ms | 35.89 | 35.08 | -2.3% |
+| 95th-percentile s to a feasible plan | 0.0801 | 0.0802 | +0.1% |
+| 95th-percentile replan ms | 34.73 | 31.86 | -8.3% |
+
+Paired per-incident comparison of median minutes to handover (revised minus earlier, same seed):
+
+| Incidents | Revised faster | Revised slower | Equal | Mean difference (min) |
+|---|---|---|---|---|
+| 30 | 15 | 10 | 5 | -1.58 |
 
 Dated prior run: 2026-12-01, commit `4a624b9`, evaluation/results/summary.json (python -m evaluation.benchmark). That run used the planning benchmark with simulated agents (one patient, no execution), so only its coordination and replanning latencies are comparable, and only in order of magnitude:
 
 | Metric | Prior run 2026-12-01 | This run (revised) | Comparable? |
 |---|---|---|---|
-| Replan time, 95th percentile (ms) | 14.45 | 35.08 | No: prior = 1 patient, mock agents; now = up to 8 patients, real agents |
+| Replan time, 95th percentile (ms) | 14.45 | 31.86 | No: prior = 1 patient, mock agents; now = up to 8 patients, real agents |
 | Choices that were infeasible (baseline) | 120 of 140 | 0 executed | No: prior counted chosen pairs; now agents refuse before execution |
 
 ## 3. Every trial (accuracy experiment)
@@ -164,13 +170,13 @@ Dated prior run: 2026-12-01, commit `4a624b9`, evaluation/results/summary.json (
 
 Scenario: seed 7: 4 patients (C/H/M/M), disruptions=close_road+hospital_full from round 5.
 
-**close_road** on PAT-001: affected patients 1, new feasible plan after 1 round(s) = 5.0 simulated min (121.97 ms computation), invalidated commitments 0, retained 4, fresh offers 0, revised routes 1.
+**close_road** on PAT-001: affected patients 1, new feasible plan after 1 round(s) = 5.0 simulated min (117.51 ms computation), invalidated commitments 0, retained 4, fresh offers 0, revised routes 1.
 
 | Patient | Old hospital | New hospital | Old route | New route | Released | Retained |
 |---|---|---|---|---|---|---|
 | PAT-001 | HOSP-02 | HOSP-02 | STATION-AMB-01 > ZONE-A > ZONE-C > LOCATION-HOSP-02 | ZONE-B > ZONE-A > ZONE-C > LOCATION-HOSP-02 | - | hospital:HOSP-02, rescue:RES-01, emergency_vehicle:AMB-01, road_traffic:ROAD-01 |
 
-**hospital_full** on PAT-001: affected patients 2, new feasible plan after 1 round(s) = 5.0 simulated min (162.71 ms computation), invalidated commitments 8, retained 0, fresh offers 32, revised routes 2.
+**hospital_full** on PAT-001: affected patients 2, new feasible plan after 1 round(s) = 5.0 simulated min (159.97 ms computation), invalidated commitments 8, retained 0, fresh offers 32, revised routes 2.
 
 | Patient | Old hospital | New hospital | Old route | New route | Released | Retained |
 |---|---|---|---|---|---|---|
@@ -181,78 +187,78 @@ All disruptions in the accuracy experiment (per seed and policy):
 
 | seed | policy | kind | affected | recovered | rounds_to_feasible_plan | sim_minutes_to_feasible_plan | wall_ms_to_feasible_plan | invalidated_commitments | retained_commitments | fresh_offers | revised_routes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2002 | commander | close_road | 1 | True | 1 | 5.0 | 140.83 | 0 | 4 | 0 | 1 |
-| 2002 | commander | hospital_full | 2 | True | 1 | 5.0 | 200.01 | 8 | 0 | 32 | 2 |
-| 2002 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 147.42 | 0 | 4 | 0 | 1 |
-| 2002 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 211.14 | 8 | 0 | 32 | 2 |
-| 2002 | nearest | close_road | 1 | True | 1 | 5.0 | 148.04 | 0 | 4 | 0 | 1 |
-| 2002 | nearest | hospital_full | 2 | True | 1 | 5.0 | 200.69 | 8 | 0 | 32 | 2 |
-| 2003 | commander | close_road | 1 | True | 1 | 5.0 | 88.79 | 0 | 4 | 0 | 1 |
-| 2003 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 90.87 | 0 | 4 | 0 | 1 |
-| 2003 | nearest | close_road | 1 | True | 1 | 5.0 | 96.15 | 0 | 4 | 0 | 1 |
-| 2004 | commander | close_road | 1 | True | 1 | 3.0 | 138.56 | 0 | 4 | 0 | 1 |
-| 2004 | commander | hospital_full | 2 | True | 1 | 2.0 | 189.25 | 8 | 0 | 29 | 2 |
-| 2004 | commander_v1 | close_road | 1 | True | 1 | 3.0 | 139.73 | 0 | 4 | 0 | 1 |
-| 2004 | commander_v1 | hospital_full | 2 | True | 1 | 2.0 | 197.35 | 8 | 0 | 27 | 2 |
-| 2004 | nearest | close_road | 1 | True | 1 | 3.0 | 139.16 | 0 | 4 | 0 | 1 |
-| 2004 | nearest | hospital_full | 2 | True | 1 | 2.0 | 189.27 | 8 | 0 | 29 | 2 |
-| 2005 | commander | gas_leak | 4 | True | 3 | 6.0 | 161.44 | 0 | 16 | 0 | 0 |
-| 2005 | commander_v1 | gas_leak | 4 | True | 3 | 6.0 | 160.74 | 0 | 16 | 0 | 0 |
-| 2005 | nearest | gas_leak | 4 | True | 3 | 6.0 | 161.59 | 0 | 16 | 0 | 0 |
-| 2008 | commander | close_road | 1 | True | 1 | 5.0 | 117.34 | 0 | 4 | 0 | 1 |
-| 2008 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 117.74 | 0 | 4 | 0 | 1 |
-| 2008 | nearest | close_road | 1 | True | 1 | 5.0 | 119.45 | 0 | 4 | 0 | 1 |
-| 2010 | commander | close_road | 1 | True | 1 | 5.0 | 118.56 | 0 | 4 | 0 | 1 |
-| 2010 | commander | hospital_full | 2 | True | 1 | 3.0 | 165.22 | 8 | 0 | 29 | 2 |
-| 2010 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 117.85 | 0 | 4 | 0 | 1 |
-| 2010 | commander_v1 | hospital_full | 2 | True | 1 | 3.0 | 167.98 | 8 | 0 | 29 | 2 |
-| 2010 | nearest | close_road | 1 | True | 1 | 5.0 | 126.3 | 0 | 4 | 0 | 1 |
-| 2010 | nearest | hospital_full | 2 | True | 1 | 3.0 | 166.01 | 8 | 0 | 29 | 2 |
-| 2012 | commander | hospital_full | 2 | True | 1 | 2.0 | 159.55 | 8 | 0 | 42 | 2 |
-| 2012 | commander_v1 | hospital_full | 2 | True | 1 | 2.0 | 160.24 | 8 | 0 | 42 | 2 |
-| 2012 | nearest | hospital_full | 2 | True | 1 | 2.0 | 158.08 | 8 | 0 | 42 | 2 |
-| 2013 | commander | gas_leak | 4 | True | 4 | 9.0 | 277.15 | 4 | 12 | 17 | 1 |
-| 2013 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 286.2 | 4 | 12 | 17 | 1 |
-| 2013 | nearest | gas_leak | 4 | True | 4 | 9.0 | 289.13 | 4 | 12 | 17 | 1 |
-| 2014 | commander | gas_leak | 4 | True | 4 | 9.0 | 266.44 | 4 | 12 | 17 | 1 |
-| 2014 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 263.22 | 4 | 12 | 17 | 1 |
-| 2014 | nearest | gas_leak | 4 | True | 4 | 9.0 | 276.21 | 4 | 12 | 17 | 1 |
-| 2017 | commander | close_road | 1 | True | 1 | 5.0 | 111.3 | 0 | 4 | 0 | 1 |
-| 2017 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 112.62 | 0 | 4 | 0 | 1 |
-| 2017 | nearest | close_road | 1 | True | 1 | 5.0 | 113.2 | 0 | 4 | 0 | 1 |
-| 2020 | commander | gas_leak | 4 | True | 4 | 8.0 | 374.51 | 12 | 4 | 49 | 0 |
-| 2020 | commander_v1 | gas_leak | 4 | True | 4 | 8.0 | 373.97 | 12 | 4 | 49 | 0 |
-| 2020 | nearest | gas_leak | 4 | True | 4 | 8.0 | 368.57 | 12 | 4 | 49 | 0 |
-| 2021 | commander | gas_leak | 4 | True | 4 | 9.0 | 294.3 | 4 | 12 | 17 | 1 |
-| 2021 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 287.89 | 4 | 12 | 17 | 1 |
-| 2021 | nearest | gas_leak | 4 | True | 4 | 9.0 | 280.77 | 4 | 12 | 17 | 1 |
-| 2022 | commander | close_road | 1 | True | 1 | 5.0 | 145.69 | 0 | 4 | 0 | 1 |
-| 2022 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 148.01 | 0 | 4 | 0 | 1 |
-| 2022 | nearest | close_road | 1 | True | 1 | 5.0 | 138.39 | 0 | 4 | 0 | 1 |
-| 2023 | commander | hospital_full | 2 | True | 1 | 3.0 | 191.18 | 8 | 0 | 32 | 2 |
-| 2023 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 179.6 | 8 | 0 | 32 | 2 |
-| 2023 | nearest | hospital_full | 2 | True | 1 | 3.0 | 181.02 | 8 | 0 | 32 | 2 |
-| 2024 | commander | gas_leak | 4 | True | 4 | 11.0 | 288.38 | 4 | 12 | 17 | 0 |
-| 2024 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 276.77 | 4 | 12 | 17 | 0 |
-| 2024 | nearest | gas_leak | 4 | True | 4 | 11.0 | 278.49 | 4 | 12 | 17 | 0 |
-| 2025 | commander | gas_leak | 4 | True | 4 | 8.0 | 379.63 | 12 | 4 | 49 | 0 |
-| 2025 | commander_v1 | gas_leak | 4 | True | 4 | 8.0 | 369.87 | 12 | 4 | 49 | 0 |
-| 2025 | nearest | gas_leak | 4 | True | 4 | 8.0 | 379.04 | 12 | 4 | 49 | 0 |
-| 2028 | commander | hospital_full | 2 | True | 1 | 5.0 | 169.11 | 8 | 0 | 32 | 2 |
-| 2028 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 169.39 | 8 | 0 | 32 | 2 |
-| 2028 | nearest | hospital_full | 2 | True | 1 | 5.0 | 170.76 | 8 | 0 | 32 | 2 |
-| 2029 | commander | close_road | 1 | True | 1 | 3.0 | 147.93 | 0 | 4 | 0 | 1 |
-| 2029 | commander_v1 | close_road | 1 | True | 1 | 3.0 | 145.68 | 0 | 4 | 0 | 1 |
-| 2029 | nearest | close_road | 1 | True | 1 | 3.0 | 146.8 | 0 | 4 | 0 | 1 |
+| 2002 | commander | close_road | 1 | True | 1 | 5.0 | 141.19 | 0 | 4 | 0 | 1 |
+| 2002 | commander | hospital_full | 2 | True | 1 | 5.0 | 194.57 | 8 | 0 | 32 | 2 |
+| 2002 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 140.2 | 0 | 4 | 0 | 1 |
+| 2002 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 204.82 | 8 | 0 | 32 | 2 |
+| 2002 | nearest | close_road | 1 | True | 1 | 5.0 | 146.65 | 0 | 4 | 0 | 1 |
+| 2002 | nearest | hospital_full | 2 | True | 1 | 5.0 | 199.89 | 8 | 0 | 32 | 2 |
+| 2003 | commander | close_road | 1 | True | 1 | 5.0 | 88.56 | 0 | 4 | 0 | 1 |
+| 2003 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 88.31 | 0 | 4 | 0 | 1 |
+| 2003 | nearest | close_road | 1 | True | 1 | 5.0 | 95.46 | 0 | 4 | 0 | 1 |
+| 2004 | commander | close_road | 1 | True | 1 | 3.0 | 137.04 | 0 | 4 | 0 | 1 |
+| 2004 | commander | hospital_full | 2 | True | 1 | 2.0 | 187.94 | 8 | 0 | 29 | 2 |
+| 2004 | commander_v1 | close_road | 1 | True | 1 | 3.0 | 139.19 | 0 | 4 | 0 | 1 |
+| 2004 | commander_v1 | hospital_full | 2 | True | 1 | 2.0 | 196.68 | 8 | 0 | 27 | 2 |
+| 2004 | nearest | close_road | 1 | True | 1 | 3.0 | 139.22 | 0 | 4 | 0 | 1 |
+| 2004 | nearest | hospital_full | 2 | True | 1 | 2.0 | 189.03 | 8 | 0 | 29 | 2 |
+| 2005 | commander | gas_leak | 4 | True | 3 | 6.0 | 162.82 | 0 | 16 | 0 | 0 |
+| 2005 | commander_v1 | gas_leak | 4 | True | 3 | 6.0 | 161.85 | 0 | 16 | 0 | 0 |
+| 2005 | nearest | gas_leak | 4 | True | 3 | 6.0 | 160.6 | 0 | 16 | 0 | 0 |
+| 2008 | commander | close_road | 1 | True | 1 | 5.0 | 117.02 | 0 | 4 | 0 | 1 |
+| 2008 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 125.55 | 0 | 4 | 0 | 1 |
+| 2008 | nearest | close_road | 1 | True | 1 | 5.0 | 117.63 | 0 | 4 | 0 | 1 |
+| 2010 | commander | close_road | 1 | True | 1 | 5.0 | 118.52 | 0 | 4 | 0 | 1 |
+| 2010 | commander | hospital_full | 2 | True | 1 | 3.0 | 164.73 | 8 | 0 | 29 | 2 |
+| 2010 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 116.36 | 0 | 4 | 0 | 1 |
+| 2010 | commander_v1 | hospital_full | 2 | True | 1 | 3.0 | 163.79 | 8 | 0 | 29 | 2 |
+| 2010 | nearest | close_road | 1 | True | 1 | 5.0 | 125.57 | 0 | 4 | 0 | 1 |
+| 2010 | nearest | hospital_full | 2 | True | 1 | 3.0 | 165.37 | 8 | 0 | 29 | 2 |
+| 2012 | commander | hospital_full | 2 | True | 1 | 2.0 | 159.08 | 8 | 0 | 42 | 2 |
+| 2012 | commander_v1 | hospital_full | 2 | True | 1 | 2.0 | 159.43 | 8 | 0 | 42 | 2 |
+| 2012 | nearest | hospital_full | 2 | True | 1 | 2.0 | 159.36 | 8 | 0 | 42 | 2 |
+| 2013 | commander | gas_leak | 4 | True | 4 | 9.0 | 277.87 | 4 | 12 | 17 | 1 |
+| 2013 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 300.94 | 4 | 12 | 17 | 1 |
+| 2013 | nearest | gas_leak | 4 | True | 4 | 9.0 | 287.43 | 4 | 12 | 17 | 1 |
+| 2014 | commander | gas_leak | 4 | True | 4 | 9.0 | 260.33 | 4 | 12 | 17 | 1 |
+| 2014 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 268.44 | 4 | 12 | 17 | 1 |
+| 2014 | nearest | gas_leak | 4 | True | 4 | 9.0 | 271.7 | 4 | 12 | 17 | 1 |
+| 2017 | commander | close_road | 1 | True | 1 | 5.0 | 108.93 | 0 | 4 | 0 | 1 |
+| 2017 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 109.36 | 0 | 4 | 0 | 1 |
+| 2017 | nearest | close_road | 1 | True | 1 | 5.0 | 110.09 | 0 | 4 | 0 | 1 |
+| 2020 | commander | gas_leak | 4 | True | 4 | 8.0 | 363.88 | 12 | 4 | 49 | 0 |
+| 2020 | commander_v1 | gas_leak | 4 | True | 4 | 8.0 | 369.89 | 12 | 4 | 49 | 0 |
+| 2020 | nearest | gas_leak | 4 | True | 4 | 8.0 | 360.95 | 12 | 4 | 49 | 0 |
+| 2021 | commander | gas_leak | 4 | True | 4 | 9.0 | 286.86 | 4 | 12 | 17 | 1 |
+| 2021 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 280.79 | 4 | 12 | 17 | 1 |
+| 2021 | nearest | gas_leak | 4 | True | 4 | 9.0 | 276.6 | 4 | 12 | 17 | 1 |
+| 2022 | commander | close_road | 1 | True | 1 | 5.0 | 134.8 | 0 | 4 | 0 | 1 |
+| 2022 | commander_v1 | close_road | 1 | True | 1 | 5.0 | 145.8 | 0 | 4 | 0 | 1 |
+| 2022 | nearest | close_road | 1 | True | 1 | 5.0 | 133.6 | 0 | 4 | 0 | 1 |
+| 2023 | commander | hospital_full | 2 | True | 1 | 3.0 | 185.2 | 8 | 0 | 32 | 2 |
+| 2023 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 176.26 | 8 | 0 | 32 | 2 |
+| 2023 | nearest | hospital_full | 2 | True | 1 | 3.0 | 177.5 | 8 | 0 | 32 | 2 |
+| 2024 | commander | gas_leak | 4 | True | 4 | 11.0 | 286.09 | 4 | 12 | 17 | 0 |
+| 2024 | commander_v1 | gas_leak | 4 | True | 4 | 11.0 | 270.51 | 4 | 12 | 17 | 0 |
+| 2024 | nearest | gas_leak | 4 | True | 4 | 11.0 | 273.22 | 4 | 12 | 17 | 0 |
+| 2025 | commander | gas_leak | 4 | True | 4 | 8.0 | 370.21 | 12 | 4 | 49 | 0 |
+| 2025 | commander_v1 | gas_leak | 4 | True | 4 | 8.0 | 360.32 | 12 | 4 | 49 | 0 |
+| 2025 | nearest | gas_leak | 4 | True | 4 | 8.0 | 373.68 | 12 | 4 | 49 | 0 |
+| 2028 | commander | hospital_full | 2 | True | 1 | 5.0 | 166.2 | 8 | 0 | 32 | 2 |
+| 2028 | commander_v1 | hospital_full | 2 | True | 1 | 5.0 | 166.59 | 8 | 0 | 32 | 2 |
+| 2028 | nearest | hospital_full | 2 | True | 1 | 5.0 | 166.7 | 8 | 0 | 32 | 2 |
+| 2029 | commander | close_road | 1 | True | 1 | 3.0 | 143.76 | 0 | 4 | 0 | 1 |
+| 2029 | commander_v1 | close_road | 1 | True | 1 | 3.0 | 145.58 | 0 | 4 | 0 | 1 |
+| 2029 | nearest | close_road | 1 | True | 1 | 3.0 | 145.71 | 0 | 4 | 0 | 1 |
 
 ## 5. Scalability (configuration only, same incidents, two loads)
 
 | configuration | concurrent_patients | trials | hospitals | roads | patients | handovers | unresolved | replans | replan_median_ms | replan_p95_ms | duplicate_reservations | patients_per_sim_hour | median_min_to_handover | executed_violations |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| base (5 hospitals) | 3 | 10 | 5 | 34 | 30 | 30 | 0 | 20 | 33.81 | 37.11 | 0 | 3.098 | 56.0 | 0 |
-| base (5 hospitals) | 12 | 10 | 5 | 34 | 120 | 120 | 0 | 20 | 28.2 | 31.74 | 0 | 3.277 | 128.0 | 0 |
-| configured (+HOSP-06, +2 roads) | 3 | 10 | 6 | 36 | 30 | 30 | 0 | 30 | 31.72 | 47.53 | 0 | 3.023 | 56.5 | 0 |
-| configured (+HOSP-06, +2 roads) | 12 | 10 | 6 | 36 | 120 | 120 | 0 | 40 | 31.67 | 37.48 | 0 | 3.631 | 123.5 | 0 |
+| base (5 hospitals) | 3 | 10 | 5 | 34 | 30 | 30 | 0 | 20 | 31.62 | 47.36 | 0 | 3.098 | 56.0 | 0 |
+| base (5 hospitals) | 12 | 10 | 5 | 34 | 120 | 120 | 0 | 20 | 29.7 | 38.35 | 0 | 3.277 | 128.0 | 0 |
+| configured (+HOSP-06, +2 roads) | 3 | 10 | 6 | 36 | 30 | 30 | 0 | 30 | 31.88 | 47.57 | 0 | 3.023 | 56.5 | 0 |
+| configured (+HOSP-06, +2 roads) | 12 | 10 | 6 | 36 | 120 | 120 | 0 | 40 | 31.57 | 32.19 | 0 | 3.631 | 123.5 | 0 |
 
 ## 6. Robustness: withheld reply, stale capacity, no feasible plan
 
@@ -260,16 +266,16 @@ All disruptions in the accuracy experiment (per seed and policy):
 
 | seed | patients | silent_agent | timeouts | expired_reservations | reassigned | failed_reassignments | unresolved_preserved | late_reply | invariant_errors |
 |---|---|---|---|---|---|---|---|---|---|
-| 2001 | 4 | HOSP-02 | 1 | 0 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2002 | 4 | HOSP-02 | 1 | 0 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2003 | 2 | HOSP-02 | 1 | 0 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2004 | 4 | HOSP-02 | 1 | 0 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2005 | 3 | HOSP-02 | 1 | 0 | 3 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2006 | 4 | HOSP-02 | 1 | 0 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2007 | 2 | HOSP-02 | 1 | 0 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2008 | 2 | HOSP-02 | 1 | 0 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2009 | 3 | HOSP-02 | 1 | 0 | 3 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
-| 2010 | 2 | HOSP-02 | 1 | 0 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2001 | 4 | HOSP-02 | 1 | 1 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2002 | 4 | HOSP-02 | 1 | 1 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2003 | 2 | HOSP-02 | 1 | 1 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2004 | 4 | HOSP-02 | 1 | 1 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2005 | 3 | HOSP-02 | 1 | 1 | 3 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2006 | 4 | HOSP-02 | 1 | 1 | 4 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2007 | 2 | HOSP-02 | 1 | 1 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2008 | 2 | HOSP-02 | 1 | 1 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2009 | 3 | HOSP-02 | 1 | 1 | 3 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
+| 2010 | 2 | HOSP-02 | 1 | 1 | 2 | 0 | 0 | {"reply": "refuse", "reason": "Commitment was released and cannot be re-activated", "beds_unchanged": true} | 0 |
 
 **stale_capacity**
 
@@ -305,7 +311,7 @@ Per disrupted case:
 
 | Case | Trials | Expired reservations per case | Failed reassignments per case | Late replies refused | Dispatch on invalid information |
 |---|---|---|---|---|---|
-| withheld_reply | 10 | 0.0 | 0.0 | 10 of 10 | 0 |
+| withheld_reply | 10 | 1.0 | 0.0 | 10 of 10 | 0 |
 | stale_capacity | 10 | 0 | 0.0 | n/a | 0 |
 
 ## 7. Decision strategy: bids and exclusions
@@ -342,7 +348,7 @@ Per disrupted case:
 
 ## 8. One case through every agent (criterion 6)
 
-Case `CASE-001`, patient `PAT-001`, conversation `CONV-7b93bea046b4416ca9d56012880d4669`. Plan: rescue RES-01, vehicle AMB-01, route ROAD-01, hospital HOSP-02 (estimated 18.0 min). Simulated minutes to handover: 36.0. Bed check: {'hospital': 'HOSP-02', 'admitted': ['PAT-001'], 'occupied_beds': 1, 'total_beds': 2}.
+Case `CASE-001`, patient `PAT-001`, conversation `CONV-0badd0da7fe847b78c6a9e4db1f1c6d0`. Plan: rescue RES-01, vehicle AMB-01, route ROAD-01, hospital HOSP-02 (estimated 18.0 min). Simulated minutes to handover: 36.0. Bed check: {'hospital': 'HOSP-02', 'admitted': ['PAT-001'], 'occupied_beds': 1, 'total_beds': 2}.
 
 Road graph check (each travelled segment exists in the road graph):
 

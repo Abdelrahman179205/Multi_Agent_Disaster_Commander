@@ -98,6 +98,17 @@ def main():
     lines.append(table(["Metric", "Earlier", "Revised", "Change"],
                        [[label, acc["commander_v1"][k], acc["commander"][k],
                          change(acc["commander"][k], acc["commander_v1"][k])] for k, label in cmp_keys]))
+    paired = {}
+    for r in read_csv("accuracy_trials.csv"):
+        paired.setdefault(r["seed"], {})[r["policy"]] = float(r["median_min_to_handover"])
+    diffs = [d["commander"] - d["commander_v1"] for d in paired.values()
+             if "commander" in d and "commander_v1" in d]
+    if diffs:
+        lines += ["", "Paired per-incident comparison of median minutes to handover (revised minus earlier, "
+                  "same seed):", ""]
+        lines.append(table(["Incidents", "Revised faster", "Revised slower", "Equal", "Mean difference (min)"],
+                           [[len(diffs), sum(x < 0 for x in diffs), sum(x > 0 for x in diffs),
+                             sum(x == 0 for x in diffs), round(sum(diffs) / len(diffs), 2)]]))
     prior = meta["prior_run"]
     lines += ["", f"Dated prior run: {prior['date']}, commit `{prior['commit']}`, {prior['source']}. "
               "That run used the planning benchmark with simulated agents (one patient, no execution), "
