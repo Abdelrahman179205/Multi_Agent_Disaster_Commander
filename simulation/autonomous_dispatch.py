@@ -221,6 +221,17 @@ class AutonomousDispatch:
         await self.city.flush()
         for h in self.city.member4.hospitals:
             self.audit(h.occupied_beds + h.held_beds <= h.total_beds, f"{h.agent_id} is over capacity")
+        self.monitor()
+
+    def monitor(self):
+        """Find bookings that an agent cancelled on its own, whatever the cause."""
+        for plan in self.confirmed():
+            ticket = self.city._destination(plan)
+            if (not ticket.authorized and not ticket.admitted
+                    and "hospital" not in self._broken.get(plan.plan_id, {})):
+                self._broken.setdefault(plan.plan_id, {})["hospital"] = f"{plan.hospital.agent_id} withdrew the bed"
+                self.counts["reservations_expired"] += 1
+                self.notify()
 
     def confirmed(self):
         return [p for p in self.commander.state.list_plans() if p.status == TaskStatus.CONFIRMED]
@@ -1057,8 +1068,7 @@ class AutonomousDispatch:
         await self.flush()
         gone = {h.agent_id for h in hospitals}
         for plan in self.confirmed():
-            if plan.hospital.agent_id in gone and not self.city._destination(plan).authorized:
-                self.counts["reservations_expired"] += 1
+            if plan.hospital.agent_id in gone and "hospital" in self._broken.get(plan.plan_id, {}):
                 await self.recover(plan.plan_id, "hospital", f"{plan.hospital.agent_id} withdrew the bed", event)
 
     async def _event_all_hospitals_full(self, event):
