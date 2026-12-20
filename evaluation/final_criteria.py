@@ -709,8 +709,9 @@ async def robustness_withheld_reply(seed):
     hospital.handle_message = original
     trace = city.commander.trace.list_events()
     timeouts = sum(e.event_type == EventType.FAILURE and "did not respond" in e.description for e in trace)
-    expired = sum(r.state.value in {"released", "revoked"} and r.patient_id not in hospital.admitted
-                  for r in hospital.reservations.values())
+    # A bed held for a commit whose reply was lost, then released by the
+    # Commander's rollback, is an expired reservation (never used).
+    expired = sum(r.state.value in {"released", "revoked"} for r in hospital.reservations.values())
     # The late reply arrives now: the original COMMIT is delivered again.
     if state["withheld"] is not None:
         beds_before = hospital.available_beds

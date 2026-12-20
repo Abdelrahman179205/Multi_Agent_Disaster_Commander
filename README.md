@@ -52,8 +52,26 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-All tests should pass (708 at the time of writing). A single area can be run
+All tests should pass (725 at the time of writing). A single area can be run
 on its own, e.g. `python -m pytest tests/test_incident_mitigation_agent.py -v`.
+
+## Final evaluation (discussion criteria)
+
+The experiments for the final discussion run the real agents in the parallel
+city. No Ollama or internet connection is needed.
+
+```powershell
+python -m evaluation.final_criteria
+python -m evaluation.report_tables
+```
+
+The first command takes a few minutes and writes the raw results to
+`evaluation/results/final/` (CSV and `summary.json`). The second builds the
+results table `evaluation/results/final/RESULTS.md` from them. The report is
+[docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) and the slides are
+`docs/Final_Discussion_Team3.pptx` (rebuild with
+`python docs/presentation/build_deck.py` after `pip install python-pptx`).
+Use `--quick` for a short smoke run.
 
 ## Autonomous dispatch exercise (Windows)
 

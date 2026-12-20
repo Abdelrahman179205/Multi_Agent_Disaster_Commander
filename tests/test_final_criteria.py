@@ -16,6 +16,7 @@ from simulation.parallel_layout import ROADS
 async def test_late_reply_cannot_restore_a_cancelled_booking():
     result = await robustness_withheld_reply(2001)
     assert result["timeouts"] >= 1                      # the silent hospital timed out
+    assert result["expired_reservations"] == 1          # its orphaned bed was released
     assert result["late_reply"]["reply"] == "refuse"    # its late commit is refused
     assert "cannot be re-activated" in result["late_reply"]["reason"]
     assert result["late_reply"]["beds_unchanged"]       # no bed was taken by the late reply
