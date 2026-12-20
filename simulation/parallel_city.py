@@ -82,13 +82,13 @@ class MetroRanker(PlanRanker):
 class ParallelCity(AuditedCommandCenter):
     max_patients = MAX_PATIENTS
 
-    def __init__(self):
+    def __init__(self, *, roads=ROADS):
         self.commander = c = Commander()
         locations = LocationConfig(stations=STATIONS, hospitals=HOSPITAL_LOCATIONS, zones=ZONES)
         network = RoadNetwork()
         for node in locations.all_locations:
             network.add_location(node)
-        for a,b,minutes in ROADS:
+        for a,b,minutes in roads:
             network.add_road(a,b,minutes,two_way=True)
         self.member3 = ParallelMember3.build(c, locations, network)
         self.member2 = Member2Integration.create(c, guard=self.member3.guard)

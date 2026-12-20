@@ -1,0 +1,228 @@
+"""Multi-incident exercise sharing one Commander, fleet, road graph and bed ledger."""
+from agents.emergency_vehicle import TransportPhase
+from agents.incident_mitigation.models import HazardType
+from common.models import Incident, Patient
+from common.enums import TaskStatus
+from simulation.generated_district import generate, KINDS
+from simulation.parallel_city import ParallelCity
+from simulation.parallel_layout import STATIONS
+from simulation.parallel_capacity import capacity_view
+
+
+class AutonomousDispatch:
+    def __init__(self, planner, *, seed=None):
+        self.district = generate(seed)
+        self.city = ParallelCity(roads=self.district['roads'])
+        self.commander = self.city.commander
+        self.planner = planner
+        self.commander.decision.plan_selector = self.choose_transport
+        self.network = self.city.member3.road.network
+        self.tick = 0
+        self.log = []
+        self.calls = {}
+        self.crews = {
+            'ENGINE-1': dict(node=STATIONS['AMB-01'], types=['fire','gas_leak','electrical'], call=None),
+            'ENGINE-2': dict(node=STATIONS['AMB-03'], types=['fire','gas_leak','electrical'], call=None),
+            'TECH-1': dict(node=STATIONS['AMB-02'], types=['structural_collapse','flooding'], call=None),
+            'TECH-2': dict(node=STATIONS['AMB-04'], types=['structural_collapse','flooding'], call=None)}
+        self.done = False
+        self.publish_calls()
+
+    def record(self, actor, text):
+        self.log.append(dict(tick=self.tick, actor=actor, text=text))
+
+    def publish_calls(self):
+        agent = self.city.member2.agent
+        new_calls = set()
+        for item in self.district['calls']:
+            cid, zone = item['id'], item['zone']
+            if cid in self.calls or item['reported_at'] > self.tick:
+                continue
+            patients = [Patient(patient_id=p, priority=v, location=zone) for p,v in item['patients']]
+            incident = Incident(case_id=cid, location=zone, description=KINDS[item['kind']], patients=patients)
+            self.city.member2.open_incident(incident)
+            agent.report_hazard(cid, HazardType(item['kind']), [zone], hazard_id=cid+'-H')
+            agent.add_entry_route(cid, cid+'-ENTRY', zone)
+            for p in patients:
+                agent.add_victim_report(cid, zone, patient_id=p.patient_id, priority=p.priority)
+            self.calls[cid] = dict(id=cid, zone=zone, kind=item['kind'], stage='Reported',
+                                   priorities=[p.priority.value for p in patients])
+            self.record('Dispatch', f"{incident.description} reported at {zone} · {len(patients)} patient(s)")
+            new_calls.add(cid)
+        return new_calls
+
+    async def review_assignments(self, new_calls):
+        """A new call can change an en-route assignment before a crew arrives."""
+        for unit, crew in self.crews.items():
+            cid = crew['call']
+            if cid is None:
+                continue
+            current = self.calls[cid]
+            if current['stage'] != 'Crew en route' or crew['node'] == current['zone']:
+                continue
+            alternatives = [self.calls[key] for key in sorted(new_calls)
+                            if self.calls[key]['stage'] == 'Reported' and self.calls[key]['kind'] in crew['types']]
+            if not alternatives:
+                continue
+            choices = [dict(call=c['id'], kind=c['kind'], priorities=c['priorities'],
+                            eta=self.network.shortest_route(crew['node'], c['zone']).eta)
+                       for c in [current, *alternatives]]
+            i, note = await self.planner.choose(
+                f"New call received. Keep {unit} on {cid} or divert it to another listed incident?",
+                self.situation(), choices)
+            target = choices[i]['call']
+            if target != cid:
+                current['stage'] = 'Reported'
+                self.calls[target]['stage'] = 'Crew en route'
+                crew['call'] = target
+            self.record('Commander', f"{unit}: {'continue to' if target == cid else 'divert to'} {target}. {note}")
+
+    def situation(self):
+        return dict(calls=list(self.calls.values()), units={a.agent_id: a.location for a in self.city.member3.fleet},
+                    closed_roads=sorted(self.network.closed_segments),
+                    free_beds={h.agent_id: h.available_beds for h in self.city.member4.hospitals})
+
+    async def choose_transport(self, patient, ranked):
+        # Preserve nearest eligible hospital policy. Let the model staff the mission.
+        best = ranked[0].plan.route.transport_eta
+        choices = [r for r in ranked if r.plan.route.transport_eta == best]
+        rows = [dict(ambulance=r.plan.vehicle.agent_id, hospital=r.plan.hospital.agent_id,
+                     rescue=r.plan.rescue.agent_id, pickup_eta=r.plan.route.pickup_eta,
+                     total_eta=r.estimated_eta, team_location=self.city.team_locations[r.plan.rescue.agent_id])
+                for r in choices]
+        task = f"Assign an ambulance, rescue team and bed for {patient.patient_id} at {patient.location} ({patient.priority.value})."
+        i, note = await self.planner.choose(task, self.situation(), rows)
+        row = rows[i]
+        self.record('Commander', f"{patient.patient_id}: request {row['ambulance']}, {row['rescue']}, {row['hospital']}. {note}")
+        return choices[i]
+
+    async def dispatch_crews(self):
+        while True:
+            rows = [dict(unit=unit, call=c['id'], incident=c['kind'], zone=c['zone'],
+                         eta=self.network.shortest_route(crew['node'], c['zone']).eta)
+                    for unit,crew in self.crews.items() if crew['call'] is None
+                    for c in self.calls.values() if c['stage']=='Reported' and c['kind'] in crew['types']]
+            if not rows:
+                return
+            i, note = await self.planner.choose("Prioritize an open incident and dispatch a compatible mitigation unit.",
+                                                self.situation(), rows)
+            row = rows[i]
+            self.crews[row['unit']]['call'] = row['call']
+            self.calls[row['call']]['stage'] = 'Crew en route'
+            self.record('Commander', f"{row['unit']} to {row['call']}. {note}")
+
+    def move_crews(self):
+        agent = self.city.member2.agent
+        for unit,crew in self.crews.items():
+            cid = crew['call']
+            if cid is None:
+                continue
+            c = self.calls[cid]
+            if crew['node'] != c['zone']:
+                path = self.network.shortest_route(crew['node'], c['zone'])
+                crew['node'] = path.nodes[1]
+                if crew['node'] == c['zone']:
+                    self.record(unit, f"Arrived at {cid}")
+            elif c['stage'] == 'Crew en route':
+                agent.start_mitigation(cid, cid+'-H')
+                c['stage'] = 'Mitigating'
+                self.record(unit, f"Mitigation started at {cid}")
+            else:
+                agent.complete_mitigation(cid, cid+'-H')
+                agent.clear_zone(cid, c['zone'])
+                c['stage'] = 'Scene cleared'
+                crew['call'] = None
+                self.record(unit, f"{cid} cleared for rescue and ambulance entry")
+
+    async def advance_mission(self, plan):
+        city = self.city
+        patient = self.commander.state.get_patient(plan.case_id, plan.patient_id)
+        ambulance = city.ambulance(plan)
+        ticket = city._destination(plan)
+        if not ticket.authorized:
+            raise ValueError(f'{plan.patient_id}: {ticket.reason}')
+        team = city.teams[plan.rescue.agent_id]
+        if not patient.extracted:
+            loc = city.team_locations[team.agent_id]
+            if loc != patient.location:
+                city.team_locations[team.agent_id] = self.network.shortest_route(loc, patient.location).nodes[1]
+            elif team.snapshot()['executing_commitment']:
+                await city.execution.complete_rescue(plan.plan_id)
+            else:
+                await city.execution.begin_rescue(plan.plan_id)
+        phase = ambulance.phase
+        if phase == TransportPhase.ASSIGNED:
+            await city.execution.advance_vehicle(plan.plan_id, 'depart')
+        elif phase in {TransportPhase.EN_ROUTE_TO_PICKUP, TransportPhase.TRANSPORTING}:
+            pickup, transport = ambulance.remaining_route()
+            route = pickup if pickup is not None else transport
+            if len(route) > 1:
+                ambulance.advance(route[1])
+            else:
+                action = 'arrive_at_pickup' if phase == TransportPhase.EN_ROUTE_TO_PICKUP else 'arrive_at_hospital'
+                await city.execution.advance_vehicle(plan.plan_id, action)
+        elif phase == TransportPhase.AT_PICKUP and patient.ready_for_transport:
+            await city.execution.advance_vehicle(plan.plan_id, 'load_patient')
+        elif phase == TransportPhase.AT_HOSPITAL:
+            result = await city.execution.complete_handover(plan.plan_id)
+            if result.status != 'completed':
+                raise ValueError(f'Handover requires attention: {result.status}')
+            self.record(ambulance.agent_id, f'{patient.patient_id} admitted at {plan.hospital.agent_id}')
+        await self.city.flush()
+
+    async def step(self):
+        if self.done:
+            return
+        self.tick += 1
+        new_calls = self.publish_calls()
+        if self.tick == 2:
+            a,b = self.district['closed']
+            self.city.member3.road.close_road(a, b, two_way=True, case_id=next(iter(self.calls)))
+            self.record('Road control', f"{self.district['obstacle']} · {a} / {b} closed")
+        await self.city.flush()
+        await self.review_assignments(new_calls)
+        await self.dispatch_crews()
+        self.move_crews()
+        await self.city.flush()
+        state = self.commander.state
+        for plan in list(state.list_plans()):
+            if plan.status == TaskStatus.CONFIRMED:
+                await self.advance_mission(plan)
+        waiting = []
+        for incident in state.list_incidents():
+            if not self.commander.is_safe_access(incident.case_id, incident.location):
+                continue
+            for patient in incident.patients:
+                plans = state.list_plans(incident.case_id, patient.patient_id)
+                if not patient.delivered and not any(p.status == TaskStatus.CONFIRMED for p in plans):
+                    waiting.append((incident.case_id, patient))
+        while waiting and self.city.member3.fleet.available():
+            index = 0
+            if len(waiting) > 1:
+                options = [dict(call=cid, patient=p.patient_id, zone=p.location, priority=p.priority.value)
+                           for cid,p in waiting]
+                index, note = await self.planner.choose("Which waiting patient gets the next available response bundle?",
+                                                        self.situation(), options)
+                self.record('Commander', f"{options[index]['patient']} gets the next assignment. {note}")
+            cid, patient = waiting.pop(index)
+            result = await self.commander.coordinate_patient(cid, patient.patient_id)
+            await self.city.flush()
+            if result.confirmed:
+                self.record('Dispatch', f'{result.plan.vehicle.agent_id} assigned to {patient.patient_id}; bed held at {result.plan.hospital.agent_id}')
+            else:
+                self.record('Dispatch', f'{patient.patient_id} waiting: {result.reason}')
+        for incident in state.list_incidents():
+            if all(p.delivered for p in incident.patients):
+                self.calls[incident.case_id]['stage'] = 'Complete'
+        self.done = len(self.calls)==len(self.district['calls']) and all(p.delivered for p in self.city.patients())
+
+    def snapshot(self):
+        return dict(seed=self.district['seed'], tick=self.tick, done=self.done, points=self.district['points'],
+                    roads=self.district['roads'], closed=sorted(self.network.closed_segments),
+                    calls=list(self.calls.values()), crews=self.crews, model=self.planner.model, log=list(self.log),
+                    ambulances=[dict(id=a.agent_id, node=a.location, phase=a.phase.value,
+                                     patient=a.mission.patient_id if a.mission else None) for a in self.city.member3.fleet],
+                    hospitals=[dict(id=h.agent_id, free=h.available_beds, held=h.held_beds, occupied=h.occupied_beds,
+                                label=capacity_view(h.snapshot(),h.total_beds,in_service=h.in_service)['capacity_label'])
+                               for h in self.city.member4.hospitals],
+                    delivered=sum(p.delivered for p in self.city.patients()), reported=len(self.city.patients()))

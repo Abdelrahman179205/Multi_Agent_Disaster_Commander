@@ -46,6 +46,7 @@ class DecisionEngine:
         self.validator = ConstraintValidator(registry, state)
         self.generator = CandidateGenerator(self.validator, trace)
         self.ranker = PlanRanker(self.validator)
+        self.plan_selector = None  # Optional asynchronous dispatch policy.
         self.protocol = CommitmentProtocol(router, trace, commander_id)
         self.commitments = CommitmentManager(registry, state, self.protocol)
         self.updates = OperationalUpdates(registry, state, trace, commander_id)
@@ -90,6 +91,12 @@ class DecisionEngine:
         if not ranked:
             return DecisionResult("blocked", reason=candidates.blocked_reason
                                   or "No feasible ranked plans")
+
+        if self.plan_selector is not None:
+            selected = await self.plan_selector(patient, ranked)
+            if not any(selected is item for item in ranked):
+                raise ValueError("Dispatch selection is outside the validated candidate set")
+            ranked = [selected]
 
         attempted = []
         last_reason = None

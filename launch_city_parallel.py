@@ -18,7 +18,7 @@ def open_when_ready():
         try:
             with opener.open(URL + '/city/ready', timeout=1) as response:
                 if json.load(response).get('service') == 'parallel_city_simulator':
-                    webbrowser.open(URL)
+                    webbrowser.open(URL + '/dispatch/')
                     return
         except (OSError, ValueError):
             pass

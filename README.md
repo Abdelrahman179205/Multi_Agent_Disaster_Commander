@@ -55,6 +55,23 @@ python -m pytest -q
 All tests should pass (708 at the time of writing). A single area can be run
 on its own, e.g. `python -m pytest tests/test_incident_mitigation_agent.py -v`.
 
+## Autonomous dispatch exercise (Windows)
+
+Install Ollama for Windows and run `ollama pull qwen2.5:7b` once per machine.
+Start Ollama, then run `.\Start_City_Parallel.bat` from the project root.
+The launcher opens http://127.0.0.1:8012/dispatch/. Click **New run**.
+To use another installed Ollama model, set `$env:DISASTER_MODEL="your-model-tag"`
+in PowerShell before starting the launcher.
+
+Each run generates a connected district, two to four incident reports, patients,
+and a road closure. All calls share the same fleet and hospital ledgers. The
+Commander asks the model to assign compatible mitigation crews, prioritize
+waiting patients, and select a feasible ambulance/rescue team bundle for a
+nearest eligible hospital. Accepted offers still require actual agent commitments.
+Radio messages retain the model's short dispatch reason. Movement is one road
+segment per logical step. A model failure pauses the exercise and displays the
+reason. Previous step reviews stored frames; Resume returns through that history.
+
 ## Run the system
 
 Every mode runs the real agents of all five members and is local and

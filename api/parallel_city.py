@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from api.autonomous import ExerciseAPI
 from simulation.parallel_city import ParallelCity
 from simulation.metro_layout import MAX_PATIENTS
 
@@ -25,10 +26,12 @@ def create_parallel_city_app():
     @asynccontextmanager
     async def lifespan(app):
         yield
+        await exercise.close()
         async with lock:
             await runtime.close()
 
     app = FastAPI(title='Disaster Commander | Parallel City',lifespan=lifespan)
+    exercise = ExerciseAPI(app)
     app.mount('/city-assets', StaticFiles(directory=ASSETS),name='city-assets')
 
     @app.get('/')

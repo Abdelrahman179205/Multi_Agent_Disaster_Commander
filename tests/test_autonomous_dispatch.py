@@ -1,0 +1,94 @@
+import json
+import httpx
+import pytest
+import networkx as nx
+
+from commander.llm_dispatch import OllamaDispatcher, ModelUnavailable
+from simulation.autonomous_dispatch import AutonomousDispatch
+from simulation.generated_district import generate
+
+
+class ScriptedDispatcher:
+    model = 'test-only'
+
+    def __init__(self, last=False):
+        self.last = last
+        self.decisions = []
+
+    async def choose(self, task, situation, options):
+        i = len(options)-1 if self.last else 0
+        self.decisions.append((task, options[i]))
+        return i, 'Exercise test selection.'
+
+
+def test_district_is_reproducible_connected_and_variable():
+    previous = set()
+    for seed in range(40):
+        d = generate(seed)
+        assert d == generate(seed)
+        graph = nx.Graph()
+        graph.add_weighted_edges_from(d['roads'])
+        graph.remove_edge(*d['closed'])
+        assert nx.is_connected(graph)
+        assert len({c['zone'] for c in d['calls']}) == len(d['calls']) >= 2
+        previous.add(frozenset(tuple(sorted((a,b))) for a,b,_ in d['roads']))
+    assert len(previous) == 40
+
+
+@pytest.mark.asyncio
+async def test_model_choice_changes_dispatched_units_and_patients_arrive():
+    assignments = []
+    for last in [False, True]:
+        planner = ScriptedDispatcher(last)
+        run = AutonomousDispatch(planner, seed=1)
+        try:
+            for _ in range(100):
+                await run.step()
+                for plan in run.commander.state.list_plans():
+                    if plan.status.value == 'confirmed':
+                        assert run.city._destination(plan).authorized
+                        assert run.calls[plan.case_id]['stage'] == 'Scene cleared'
+                if run.done:
+                    break
+            assert run.done
+            chosen = [o for _,o in planner.decisions if 'ambulance' in o]
+            committed = {(p.patient_id, p.vehicle.agent_id, p.hospital.agent_id, p.rescue.agent_id)
+                         for p in run.commander.state.list_plans() if p.status.value=='completed'}
+            assert {(o['ambulance'],o['hospital'],o['rescue']) for o in chosen} == {r[1:] for r in committed}
+            assignments.append(committed)
+            assert sum(h.occupied_beds for h in run.city.member4.hospitals) == len(run.city.patients())
+            assert all(h.held_beds == 0 for h in run.city.member4.hospitals)
+        finally:
+            await run.city.close()
+    assert assignments[0] != assignments[1]
+
+
+@pytest.mark.asyncio
+async def test_model_protocol_rejects_unlisted_order():
+    def fake(req):
+        body=json.loads(req.content)
+        assert req.url.path == '/api/chat' and body['format']['properties']['choice']['enum']==[0]
+        return httpx.Response(200,json={'message':{'content':'{"choice":9,"reason":"Invalid"}'}})
+    model=OllamaDispatcher(transport=httpx.MockTransport(fake))
+    try:
+        with pytest.raises(ModelUnavailable):
+            await model.choose('dispatch',{},[{'unit':'ENGINE-1'}])
+    finally:
+        await model.close()
+
+
+@pytest.mark.asyncio
+async def test_new_report_can_divert_a_dispatched_engine():
+    run = AutonomousDispatch(ScriptedDispatcher(last=True), seed=2)
+    try:
+        run.calls = {
+            'original': dict(id='original',kind='fire',zone='ZONE-A',stage='Crew en route',priorities=['low']),
+            'incoming': dict(id='incoming',kind='gas_leak',zone='ZONE-B',stage='Reported',priorities=['critical'])
+        }
+        run.crews['ENGINE-1']['call'] = 'original'
+        await run.review_assignments({'incoming'})
+        assert run.crews['ENGINE-1']['call'] == 'incoming'
+        assert run.calls['original']['stage'] == 'Reported'
+        assert run.calls['incoming']['stage'] == 'Crew en route'
+    finally:
+        await run.city.close()
