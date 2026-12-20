@@ -47,6 +47,10 @@ class DecisionEngine:
         self.generator = CandidateGenerator(self.validator, trace)
         self.ranker = PlanRanker(self.validator)
         self.plan_selector = None  # Optional asynchronous dispatch policy.
+        # An agent that refused a commitment has answered for that exact offer.
+        # Other candidates built on the same offer are skipped in this decision
+        # instead of being sent to the same agent again (stale-offer storms).
+        self.skip_refused_offers = True
         self.protocol = CommitmentProtocol(router, trace, commander_id)
         self.commitments = CommitmentManager(registry, state, self.protocol)
         self.updates = OperationalUpdates(registry, state, trace, commander_id)
@@ -54,6 +58,13 @@ class DecisionEngine:
         # Serialize initial response decisions in this academic simulation.
         # Individual proposal requests inside a negotiation remain concurrent.
         self._lock = asyncio.Lock()
+
+    def _record_skipped(self, case_id: str, patient_id: str, skipped: int) -> None:
+        if skipped:
+            self.trace.record(EventType.PLAN_REJECTED,
+                              f"Skipped {skipped} candidate(s) reusing an offer that was already refused",
+                              case_id=case_id, patient_id=patient_id,
+                              details={"skipped_candidates": skipped, "violations": []})
 
     async def coordinate(self, case_id: str, patient_id: str, *,
                          timeout: float | None = None) -> DecisionResult:
@@ -100,8 +111,14 @@ class DecisionEngine:
 
         attempted = []
         last_reason = None
+        refused_offers: set[str] = set()
+        skipped = 0
         for item in ranked:
             plan = item.plan
+            if self.skip_refused_offers and refused_offers.intersection(
+                    str(p.proposal_id) for p in (plan.hospital, plan.rescue, plan.vehicle, plan.route)):
+                skipped += 1
+                continue
             violations = self.bundle.violations(plan)
             if violations:
                 last_reason = "; ".join(violations)
@@ -122,14 +139,18 @@ class DecisionEngine:
                                        "hospital_id": plan.hospital.agent_id})
             result = await self.bundle.confirm(plan.plan_id, timeout=timeout)
             if result.confirmed:
+                self._record_skipped(case_id, patient_id, skipped)
                 return DecisionResult("confirmed", plan=result.plan,
                                       attempted_plan_ids=tuple(attempted))
             last_reason = result.reason
+            refused_offers.update(str(c.proposal_id) for c in self.state.list_commitments(plan.plan_id)
+                                  if c.status == "refused")
             if result.unresolved_commitments:
                 # Do not try another plan for this patient until recovery is confirmed.
                 return DecisionResult("recovery_required", reason=last_reason,
                                       attempted_plan_ids=tuple(attempted),
                                       unresolved_commitments=result.unresolved_commitments)
 
+        self._record_skipped(case_id, patient_id, skipped)
         return DecisionResult("blocked", reason=last_reason or "All candidates failed commitment",
                               attempted_plan_ids=tuple(attempted))
