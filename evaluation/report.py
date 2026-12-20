@@ -148,6 +148,10 @@ def write():
                             f"{cell(t[n]['seconds_median'])} / {cell(t[n]['seconds_p95'])}"] for n in t]), "",
                 f"Per incident the LLM was faster in {llm['paired']['faster']}, equal in {llm['paired']['equal']} "
                 f"and slower in {llm['paired']['slower']} (mean change {cell(llm['paired']['mean_change'])} min).", ""]
+        if not str(t["llm"]["model"]).startswith("qwen"):
+            out += ["This run used a tiny stand-in model to check the wiring on a machine without Ollama. "
+                    "It is not the presented model. Run `python -m evaluation.dispatch_benchmark --llm 6` "
+                    "on a laptop with qwen2.5 installed to replace this section.", ""]
     (OUT / "RESULTS.md").write_text("\n".join(out), encoding="utf-8")
 
 

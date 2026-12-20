@@ -1,143 +1,84 @@
-# Multi-Agent Disaster Commander
+# Multi-Agent Disaster Commander (Team 3, SWE412)
 
-## Overview
+A Commander agent and five kinds of local agents handle a building collapse
+together: incident and mitigation, rescue teams, ambulances, road and traffic,
+and hospitals. A local language model (qwen2.5 via Ollama) writes a plan
+before anything moves: it assesses the incident, explains its reasoning, lists
+risks, orders the patients and picks between safe offers. The agents still
+negotiate and confirm every booking, so the model can never send a unit to an
+unsafe place or a full hospital. While the run is going, roads close, hospitals
+fill up and ambulances break down. The Commander then repairs only the part of
+the plan that broke.
 
-An academic multi-agent simulation developed for the
-Designing Intelligent Agents course.
+## Start the demo (Windows)
 
-The system coordinates disaster mitigation, rescue
-operations, emergency vehicles, road networks, and
-hospitals through a central Commander Agent.
+1. Install Python 3.12 or newer from python.org (tick "Add to PATH").
+2. Install Ollama from https://ollama.com and run once:
+   `ollama pull qwen2.5:1.5b`
+   (on 16 GB of RAM or more, `qwen2.5:3b` gives better plans; it is slower.)
+3. Double-click **Start_Demo.bat**. The first start installs the packages
+   (a few minutes). The browser opens http://127.0.0.1:8012/dispatch/.
 
-## Intelligent Agent Concepts
+The Commander uses the largest qwen2.5 chat model that is installed. To pick
+one yourself, run `set DISASTER_MODEL=qwen2.5:3b` before the launcher. If
+Ollama is not running, the page shows "Rules only · no LLM" and the same
+agents run with the backup rule planner, so the demo never stops.
 
-- Heterogeneous multi-agent systems
-- Contract Net Protocol
-- Model-based and goal-based agents
-- Utility-based decision-making
-- Agent negotiation and commitments
-- Dynamic replanning
+Other launchers:
 
-## Technology Stack
+| File | What it does |
+|---|---|
+| `Run_Tests.bat` | Runs all automated tests (about 4 minutes) |
+| `Run_Evaluation.bat` | Re-runs the full evaluation, then optionally the LLM comparison |
 
-- Python
-- FastAPI
-- Pydantic
-- SimPy
-- NetworkX
-- Streamlit
-- Pytest
+On Linux or macOS: `python -m venv .venv`, `.venv/bin/pip install -r requirements.txt`,
+then `.venv/bin/python launch_city_parallel.py`.
 
-## Team Responsibilities
+## Using the page
 
-- Member 1: Integration API and Commander
-- Member 2: Incident and Mitigation Agent
-- Member 3: Emergency Vehicle and Road Agent
-- Member 4: Hospital Agent
-- Member 5: Rescue Agent and Dashboard
+- **Start** creates an incident from a seed. The same seed always gives the
+  same map, patients and surprise events.
+- **Plan** shows the model's written plan: assessment, reasoning, risks,
+  patient order, steps, backup hospital and what to do if it fails. Fields the
+  guardrails corrected are marked.
+- **Patients** follows each patient from report to handover. "Messages" opens
+  the full conversation for that patient (call for proposals, offers,
+  refusals, accept, release, redirect) with simulated minutes.
+- **Units** and **Hospitals** show who holds what, live.
+- **Change the situation** lets you close a road, fill a hospital, break an
+  ambulance, make a hospital stop answering, send stale bed numbers, or try a
+  late message that would restore a cancelled bed.
+- **Why this decision** lists the options the model compared, the one it chose
+  and why, and whether the LLM or the rules decided.
 
-## Setup (once)
+## How it fits together
 
-Requires Python 3.12. From the repository root, in PowerShell:
+| Folder | Contents |
+|---|---|
+| `agents/` | The local agents. Each answers calls for proposals, refuses what it cannot do, and keeps its own commitment ledger |
+| `commander/` | Negotiation (Contract Net), constraints, ranking, commitment bundles with rollback, partial repair (`repair.py`), the LLM planner and guardrails (`llm_dispatch.py`) |
+| `simulation/autonomous_dispatch.py` | The live run: SimPy clock in minutes, parallel units, events, monitoring and recovery |
+| `simulation/scenario.py` | Seeds, event sets, configuration (`config/dispatch.json`) |
+| `simulation/parallel_city.py` | The shared city: map, agents and audits |
+| `api/autonomous.py`, `city_ui_dispatch/` | The dispatch page and its API |
+| `city_ui_parallel/`, `dashboard/` | The step-by-step city view and the Streamlit dashboard |
+| `evaluation/` | `dispatch_benchmark.py` (LLM mode, all policies, baselines), `final_criteria.py` (step-mode criteria run), `benchmark.py` (first evaluation) |
+| `tests/` | 700+ automated tests |
+| `docs/` | Final report, discussion Q&A, presentation; `docs/design/` holds the design notes |
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+## Adding a hospital
+
+Add it to `config/dispatch.json`:
+
+```json
+{"events": true,
+ "extra_hospitals": [{"id": "HOSP-06", "name": "New Cairo Field Hospital", "beds": 6}]}
 ```
 
-## Run the tests
+It gets a road to the network automatically and takes part in every
+negotiation from the next run.
 
-```powershell
-python -m pytest -q
-```
+## Results
 
-All tests should pass (708 at the time of writing). A single area can be run
-on its own, e.g. `python -m pytest tests/test_incident_mitigation_agent.py -v`.
-
-## Autonomous dispatch exercise (Windows)
-
-Install Ollama for Windows and run `ollama pull qwen2.5:7b` once per machine.
-Start Ollama, then run `.\Start_City_Parallel.bat` from the project root.
-The launcher opens http://127.0.0.1:8012/dispatch/. Click **New run**.
-To use another installed Ollama model, set `$env:DISASTER_MODEL="your-model-tag"`
-in PowerShell before starting the launcher.
-
-Each run generates a new street grid and one incident with two to five patients.
-A street leading directly to the incident closes before crews leave. The cause
-matches the hazard and all locations remain reachable. Start a new run for
-another incident. The Commander asks the model to assign a suitable crew, prioritize
-waiting patients, and select a feasible ambulance/rescue team bundle for a
-nearest eligible hospital. Accepted offers still require actual agent commitments.
-Expand “Why this decision?” in the dispatch log to see the model’s reasoning. Movement is one road
-segment per logical step. A model failure pauses the exercise and displays the
-reason. Previous step reviews stored frames; Resume returns through that history.
-
-### Reading the response map
-
-Each open road shows its travel time in simulated minutes, based on its length
-and a seeded traffic delay of 0–3 minutes. Dijkstra’s algorithm minimizes the
-sum of open road times. Expand **Fastest open route** in the dispatch log to
-see the route and the addition. Playback steps are actions, not clock minutes.
-
-Planning leaves the bed count unchanged. A confirmed reservation moves one bed
-from free to reserved. Admission moves it from reserved to occupied. The map
-and Hospitals panel follow the current action during playback and review.
-
-A petrol tanker can explode midway along a generated street. The wreck blocks
-both directions. A fire engine reaches the marked pickup end via open streets.
-The fire and the fuel spill must both be under control before rescue and
-ambulance entry. The wreck stays on the closed street for the rest of the run.
-
-## Run the system
-
-Every mode runs the real agents of all five members and is local and
-in-memory. Run one mode at a time; stop it with Ctrl+C before starting another.
-
-| Mode | Start (Windows) | Open |
-|------|-----------------|------|
-| Command Center (main presentation) | `Start_Project.bat` | http://127.0.0.1:8501 |
-| City map, 1–3 patients | `Start_City.bat` | http://127.0.0.1:8010 |
-| Expanded city, 5 hospitals, 1–12 patients | `Start_City_Expanded.bat` | http://127.0.0.1:8011 |
-| Parallel city, 4 ambulances, 1–12 patients | `Start_City_Parallel.bat` | http://127.0.0.1:8012 |
-| Step-by-step dashboard | see below | http://127.0.0.1:8501 |
-
-Details for each mode are in `docs/command_center.md`, `docs/city_simulator.md`,
-`docs/expanded_city.md` and `docs/parallel_city.md`.
-
-### Step-by-step dashboard
-
-Start the demo API and the dashboard in two terminals:
-
-```powershell
-python -m uvicorn api.demo:create_demo_app --factory --host 127.0.0.1 --port 8000
-```
-
-```powershell
-python -m streamlit run dashboard/app.py
-```
-
-In the dashboard sidebar:
-
-1. **Run the scenario**: press the highlighted button until the patient is handed over.
-2. **Cause a problem**: full hospital, closed road, returning gas leak, or rescue failure.
-3. **Recover**: make the scene safe, return the team to service, or request a new plan.
-
-Set `COMMANDER_API_URL` to connect to a different API instance. Without the demo
-endpoints the dashboard is read-only.
-
-### Technical API
-
-`python -m uvicorn api.operational:create_operational_demo_app --factory --port 8000`
-serves the operational simulation API; open http://127.0.0.1:8000/docs.
-Endpoints are listed in `docs/operational_api.md`.
-
-## Rescue agent
-
-Register the rescue team with `from agents.rescue import RescueAgent` and `commander.register_agent(RescueAgent("RES-01", update_sink=commander.process_update))`. Flush its queued updates after Commander operations have completed. `begin_extraction()` requires a safe-scene check, supported access requirements, and explicit execution authorization. Use `report_progress()`, `complete_extraction()`, or `fail_extraction()` to report the rescue lifecycle. Completion updates the patient's extraction and transport-readiness state; failure is traced and sent through the Commander's existing replanning path. A plan commitment alone does not start task execution. After a failure, `restore_service()` returns the team once the Commander has released the commitment. In the simulators, `ExecutionCoordinator.begin_rescue()` and `complete_rescue()` drive this agent for a confirmed plan.
-
-## Disclaimer
-
-This project is an academic simulation and is not
-intended for real-world emergency response or
-medical decision-making.
+See `docs/FINAL_REPORT.md` and `evaluation/results/dispatch/RESULTS.md`.
+Reproduce them with `python -m evaluation.dispatch_benchmark`.
