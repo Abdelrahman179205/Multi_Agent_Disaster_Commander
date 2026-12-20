@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Disaster Commander · Response simulation</title>
-    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=3" />
-    <script defer src="/dispatch-assets/desk.js?v=3"></script>
+    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=5" />
+    <script defer src="/dispatch-assets/district.js?v=5"></script>
+    <script defer src="/dispatch-assets/motion.js?v=5"></script>
+    <script defer src="/dispatch-assets/desk.js?v=5"></script>
+    <script defer src="/dispatch-assets/effects.js?v=5"></script>
   </head>
   <body>
     <header>
       <div class="brand">
         <span class="mark" data-icon="Activity"></span>
-        <h1>Disaster Commander</h1>
+        <h1>
+          Disaster Commander<canvas id="particles" aria-hidden="true"></canvas>
+        </h1>
       </div>
       <div class="stats">
         <div>
@@ -32,6 +37,13 @@
           <h2>Response map</h2>
           <span id="status" role="status">Connecting</span>
           <div class="zoom">
+            <button
+              id="effects"
+              aria-pressed="true"
+              title="Toggle cursor, particles and gradients"
+            >
+              Effects
+            </button>
             <button id="less" aria-label="Zoom out" data-icon="Minus"></button
             ><button
               id="fit"
@@ -51,15 +63,24 @@
             <canvas id="map" aria-hidden="true"></canvas>
             <div id="locations"></div>
             <div id="vehicles"></div>
+            <div id="cues" aria-hidden="true"></div>
           </div>
         </div>
-        <div id="decision" hidden>
-          <div>
-            <i data-icon="Radio"></i>Latest decision
-            <span id="decisionStep"></span>
+        <section id="decision" aria-label="Current actions">
+          <div class="eventTitle">
+            <i data-icon="Activity"></i
+            ><strong id="beat">Current actions</strong
+            ><span id="progress"></span
+            ><button
+              id="repeat"
+              title="Replay this step"
+              aria-label="Replay this step"
+              data-icon="RotateCcw"
+              disabled
+            ></button>
           </div>
-          <p id="reason"></p>
-        </div>
+          <div id="actions" aria-live="polite"></div>
+        </section>
         <div class="legend">
           <span><i class="incident" data-icon="Flame"></i>Incident</span
           ><span><i class="green" data-icon="Hospital"></i>Hospital</span
@@ -94,9 +115,9 @@
             aria-label="Review recorded steps"
           />
           <select id="speed" aria-label="Playback speed">
-            <option value="2100">Slow</option>
-            <option value="1150" selected>Normal</option>
-            <option value="360">Fast</option>
+            <option value="3200">Slow</option>
+            <option value="1850" selected>Normal</option>
+            <option value="780">Fast</option>
           </select>
         </div>
         <p id="error" role="alert" hidden></p>

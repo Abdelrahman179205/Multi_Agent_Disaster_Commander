@@ -80,7 +80,6 @@ let frames = [],
   index = -1,
   busy = false,
   playing = false,
-  timer,
   lastError = "",
   zoom = 1,
   panel = "calls",
@@ -90,94 +89,18 @@ const current = () => frames[index];
 const viewport = el("viewport"),
   world = el("world");
 let points = {},
-  lastFrame,
   background,
-  backgroundKey,
-  vehicles = new Map();
-function cityBlocks(ctx, w, h, seed) {
-  let state = seed >>> 0;
-  function random() {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  }
-  ctx.fillStyle = "#f8f8f5";
-  ctx.fillRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate((random() - 0.5) * 0.46);
-  const span = Math.hypot(w, h) / 2 + 120;
-  for (let x = -span; x < span; x += 94) {
-    for (let y = -span; y < span; y += 64) {
-      const park = random() < 0.12;
-      ctx.fillStyle = park ? "#c7dfbf" : "#e8e9e5";
-      ctx.beginPath();
-      ctx.roundRect(x, y, 89, 59, 5);
-      ctx.fill();
-      if (park) {
-        ctx.fillStyle = "#b8d5b2";
-        for (let k = 0; k < 9; k++) {
-          ctx.beginPath();
-          ctx.arc(
-            x + 9 + random() * 69,
-            y + 9 + random() * 39,
-            4 + random() * 4,
-            0,
-            Math.PI * 2,
-          );
-          ctx.fill();
-        }
-      } else {
-        ctx.fillStyle = "#dddfdb";
-        for (let k = 0; k < 4; k++)
-          for (let j = 0; j < 2; j++)
-            if (random() > 0.14)
-              ctx.fillRect(
-                x + 6 + k * 20,
-                y + 6 + j * 26,
-                10 + random() * 8,
-                11 + random() * 10,
-              );
-      }
-    }
-  }
-  ctx.restore();
-  const riverX = w * (0.25 + 0.5 * random());
-  ctx.beginPath();
-  ctx.moveTo(riverX, -50);
-  ctx.bezierCurveTo(
-    riverX + 180,
-    h * 0.36,
-    riverX - 170,
-    h * 0.53,
-    riverX + 30,
-    h + 50,
-  );
-  for (const [color, width] of [
-    ["#c1d9c4", 44],
-    ["#add6e8", 34],
-  ]) {
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    ctx.stroke();
-  }
-}
-function path(ctx, nodes, color, width, dash = []) {
-  if (!nodes || nodes.length < 2) return;
-  ctx.beginPath();
-  ctx.moveTo(...points[nodes[0]]);
-  for (const n of nodes.slice(1)) ctx.lineTo(...points[n]);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.setLineDash(dash);
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
+  backgroundKey;
 function drawMap(s) {
   const w = world.clientWidth,
     h = world.clientHeight,
-    ratio = window.devicePixelRatio || 1;
+    ratio = Math.min(
+      window.devicePixelRatio || 1,
+      2,
+      Math.sqrt(8500000 / (w * h)),
+    );
   const portrait = viewport.clientWidth < 650;
-  const compact = w < 650;
+  const compact = w < 790;
   world.classList.toggle("compact", compact);
   const key = [s.seed, w, h, ratio, portrait].join("/");
   if (key !== backgroundKey) {
@@ -199,15 +122,7 @@ function drawMap(s) {
             (h * (row + 0.5)) / 4 + (y - 50 - row * 96) * 0.4,
           ];
     }
-    bg.lineCap = "round";
-    for (const [color, width] of [
-      ["#c5cbc9", 14],
-      ["#fffefa", 11],
-      ["#deddd4", 1],
-    ]) {
-      for (const [a, b] of s.roads)
-        path(bg, [a, b], color, width, width === 1 ? [5, 6] : []);
-    }
+    streets(bg, s);
   }
   const ctx = el("map").getContext("2d");
   ctx.drawImage(background, 0, 0);
@@ -218,8 +133,7 @@ function drawMap(s) {
   for (const [a, b] of s.closed)
     if (a < b) {
       path(ctx, [a, b], "#c23625", 5, [8, 7]);
-      const x = (points[a][0] + points[b][0]) / 2,
-        y = (points[a][1] + points[b][1]) / 2;
+      const [x, y] = street(a, b, 0.5);
       ctx.beginPath();
       ctx.arc(x, y, 10, 0, Math.PI * 2);
       ctx.fillStyle = "#c23625";
@@ -230,7 +144,12 @@ function drawMap(s) {
   const fleet = units(s);
   for (const u of fleet)
     if (u.call && (!focusCall || u.call === focusCall)) {
-      path(ctx, u.route, u.phase ? "#236ae0" : "#d6492c", 5);
+      const from = s.log.findLast(
+        (e) => e.tick === s.tick && e.actor === u.id && e.kind === "travel",
+      )?.origin;
+      const route = from ? [from, u.node, ...u.route.slice(1)] : u.route;
+      path(ctx, route, u.phase ? "#58cdff" : "#ff896d", 5);
+      path(ctx, route, "#ffffffba", 1.5, [6, 9]);
     }
   ctx.restore();
   const labels = [];
@@ -262,7 +181,12 @@ function drawMap(s) {
       label = zone(id);
     }
     const item = element("div", "node " + kind);
-    if (c) item.title = action(c, s);
+    item.dataset.node = id;
+    if (c) {
+      item.title = action(c, s);
+      item.dataset.hazard = c.kind;
+      item.classList.toggle("working", c.stage === "Mitigating");
+    }
     if (bed)
       item.title =
         hospital(bed.id) +
@@ -283,78 +207,7 @@ function drawMap(s) {
     labels.push(item);
   }
   el("locations").replaceChildren(...labels);
-  const animate = lastFrame?.seed === s.seed && s.tick === lastFrame.tick + 1;
-  if (!animate) {
-    vehicles.clear();
-    el("vehicles").replaceChildren();
-  }
-  // Dock idle vehicles in the roster. Only deployed vehicles occupy road space.
-  const occupied = {};
-  for (const u of fleet) {
-    let marker = vehicles.get(u.id);
-    if (!u.call) {
-      marker?.remove();
-      vehicles.delete(u.id);
-      continue;
-    }
-    if (!marker) {
-      marker = element(
-        "div",
-        "vehicle " +
-          (u.phase ? "ambulance" : u.id.startsWith("TECH") ? "tech" : "engine"),
-      );
-      marker.append(
-        icon(u.phase ? "Ambulance" : "Truck"),
-        document.createTextNode(u.id[0] + Number(u.id.split("-")[1])),
-      );
-      el("vehicles").append(marker);
-      vehicles.set(u.id, marker);
-      const previous = animate && units(lastFrame).find((v) => v.id === u.id);
-      if (previous) {
-        marker.style.left = points[previous.node][0] + "px";
-        marker.style.top = points[previous.node][1] + "px";
-        marker.getBoundingClientRect();
-      }
-    }
-    const [x, y] = points[u.node],
-      slot = occupied[u.node] || 0;
-    occupied[u.node] = slot + 1;
-    const offsets = compact
-      ? [
-          [0, -28],
-          [-25, 0],
-          [25, 0],
-          [0, 34],
-          [-24, -28],
-          [24, -28],
-          [-24, 34],
-          [24, 34],
-        ]
-      : [
-          [-40, -20],
-          [40, -20],
-          [-45, 8],
-          [45, 8],
-          [0, -44],
-          [-54, -47],
-          [54, -47],
-          [0, 61],
-        ];
-    const [dx, dy] = offsets[slot];
-    const left = Math.max(
-      compact ? 12 : 30,
-      Math.min(w - (compact ? 12 : 30), x + dx),
-    );
-    const top = Math.max(14, Math.min(h - 14, y + dy));
-    marker.style.left = left + "px";
-    marker.style.top = top + "px";
-    marker.style.setProperty("--angle", Math.atan2(y - top, x - left) + "rad");
-    marker.style.setProperty("--length", Math.hypot(x - left, y - top) + "px");
-    marker.setAttribute("aria-label", unit(u.id) + " · " + describe(u, s));
-    marker.title = unit(u.id) + " · " + describe(u, s);
-    marker.style.opacity = focusCall && focusCall !== u.call ? ".42" : "1";
-  }
-  lastFrame = s;
+  positionFleet(s);
 }
 function centerCall() {
   const selected = current()?.calls.find((c) => c.id === focusCall);
@@ -490,7 +343,12 @@ function readable(text, s) {
 function renderLog(s) {
   const log = el("log"),
     items = [];
-  for (const event of s.log.slice().reverse()) {
+  const update =
+    log.dataset.seed === String(s.seed) &&
+    log.dataset.filter === String(onlyDecisions) &&
+    Number(log.dataset.size) <= s.log.length;
+  const offset = update ? Number(log.dataset.size) : 0;
+  for (const event of s.log.slice(offset).reverse()) {
     const decision = event.actor === "Commander";
     if (onlyDecisions && !decision) continue;
     const li = element("li", decision ? "decision" : ""),
@@ -506,21 +364,28 @@ function renderLog(s) {
     li.append(head, element("p", "", readable(event.text, s)));
     items.push(li);
   }
-  if (!items.length)
-    items.push(
-      element(
-        "li",
-        "info",
-        "Commander decisions will appear here as crews are assigned.",
-      ),
-    );
-  log.replaceChildren(...items);
+  if (update && log.children.length && !log.querySelector(".info")) {
+    log.prepend(...items);
+  } else {
+    if (!items.length)
+      items.push(
+        element(
+          "li",
+          "info",
+          "Commander decisions will appear here as crews are assigned.",
+        ),
+      );
+    log.replaceChildren(...items);
+  }
+  log.dataset.size = s.log.length;
+  log.dataset.seed = s.seed;
+  log.dataset.filter = onlyDecisions;
   if (playing) log.scrollTop = 0;
 }
 function controls() {
   const s = current(),
     latest = index === frames.length - 1,
-    finished = s?.done && latest;
+    finished = s?.done && latest && !motion.active;
   const status = el("status");
   const text = lastError
     ? "Paused"
@@ -532,23 +397,28 @@ function controls() {
           ? "Complete"
           : !latest
             ? "Review"
-            : playing
+            : playing || motion.manual
               ? "Running"
               : s.tick
                 ? "Paused"
                 : "Ready";
   if (status.textContent !== text) status.textContent = text;
   status.className = playing ? "live" : lastError ? "wait" : "";
+  el("decision").classList.toggle("pending", busy && playing);
+  el("decision").setAttribute("aria-busy", String(busy));
   el("new").disabled = busy;
+  el("repeat").disabled = busy || !motion.groups.length;
+  document.body.classList.toggle("paused", !(playing || motion.manual));
   el("play").disabled = !s || (finished && !index);
+  const running = playing || motion.manual;
   el("play").replaceChildren(
-    icon(finished ? "RotateCcw" : playing ? "Pause" : "Play"),
+    icon(finished ? "RotateCcw" : running ? "Pause" : "Play"),
     document.createTextNode(
       finished && !index
         ? "Complete"
         : finished
           ? "Replay"
-          : playing
+          : running
             ? "Pause"
             : !s || !s.tick
               ? "Start simulation"
@@ -556,7 +426,7 @@ function controls() {
     ),
   );
   el("prev").disabled = busy || index < 1;
-  el("forward").disabled = busy || !s || finished;
+  el("forward").disabled = busy || !s || s.done;
   el("timeline").max = Math.max(0, frames.length - 1);
   el("timeline").value = index;
   el("timeline").setAttribute(
@@ -573,10 +443,6 @@ function render() {
   controls();
   if (!s) return;
   if (!s.calls.some((c) => c.id === focusCall)) focusCall = null;
-  const order = s.log.findLast((e) => e.actor === "Commander");
-  el("decision").hidden = !order;
-  el("reason").textContent = order ? readable(order.text, s) : "";
-  el("decisionStep").textContent = order ? "Step " + order.tick : "";
   el("active").textContent = s.calls.filter(
     (c) => c.stage !== "Complete",
   ).length;
@@ -586,27 +452,34 @@ function render() {
   renderDetails(s);
   renderLog(s);
 }
-function schedule() {
-  clearTimeout(timer);
-  const delay = Number(el("speed").value);
-  world.style.setProperty("--motion", Math.round(delay * 0.75) + "ms");
-  if (playing && !busy) timer = setTimeout(next, delay);
-}
 async function request(path, method = "POST") {
   const response = await fetch("/dispatch/" + path, {
     method,
     cache: "no-store",
+    signal: AbortSignal.timeout(180000),
   });
   if (!response.ok)
     throw Error(
       (await response.json().catch(() => ({}))).detail ||
         "Simulation request failed.",
     );
-  return response.json();
+  const data = await response.json();
+  if (
+    !Array.isArray(data.log) ||
+    !data.calls?.length ||
+    !data.points ||
+    !data.ambulances ||
+    !data.log[0]?.kind
+  )
+    throw Error(
+      "Update the simulator and restart the server to load action playback.",
+    );
+  return data;
 }
 async function loadRun(initial) {
   if (busy) return;
   playing = false;
+  stopMotion();
   busy = true;
   lastError = "";
   schedule();
@@ -618,6 +491,7 @@ async function loadRun(initial) {
     index = 0;
     playing = !initial;
     focusCall = null;
+    resetMotion(false);
     setZoom(1);
     const [x, y] = points[current().calls[0].zone];
     viewport.scrollTo(
@@ -632,71 +506,89 @@ async function loadRun(initial) {
     schedule();
   }
 }
-async function next() {
-  clearTimeout(timer);
+async function next(manual = false) {
   if (busy || !current()) return;
-  if (index < frames.length - 1) {
-    index++;
-    if (current().done) playing = false;
-    render();
-    schedule();
-    return;
-  }
-  if (current().done) {
-    playing = false;
+  const previous = current();
+  if (index === frames.length - 1) {
+    if (previous.done) return;
+    busy = true;
+    lastError = "";
     controls();
-    return;
+    try {
+      const s = await request(
+        "runs/" + previous.seed + "/steps/" + previous.tick,
+      );
+      if (s.seed !== previous.seed || s.tick <= previous.tick)
+        throw Error("The exercise stopped advancing. Resume to retry.");
+      // Reuse immutable history across replay frames.
+      s.log = previous.log.concat(s.log.slice(previous.log.length));
+      frames.push(s);
+    } catch (e) {
+      playing = false;
+      lastError =
+        e.name === "TimeoutError"
+          ? "The Commander is taking too long. Resume to check the last committed step."
+          : e.message;
+    } finally {
+      busy = false;
+      controls();
+    }
+    if (!playing && !manual) return;
   }
-  busy = true;
-  lastError = "";
-  controls();
-  try {
-    const s = await request(
-      "runs/" + current().seed + "/steps/" + current().tick,
-    );
-    frames.push(s);
-    index++;
-    if (s.done || s.model_error) playing = false;
-    if (s.model_error)
-      lastError = s.model_error + " Resume after reconnecting.";
-  } catch (e) {
+  if (index >= frames.length - 1) return;
+  index++;
+  const s = current();
+  if (s.model_error) {
     playing = false;
-    lastError = e.message;
-  } finally {
-    busy = false;
-    render();
-    schedule();
+    lastError = s.model_error + " Resume after reconnecting.";
   }
+  resetMotion(!s.model_error);
+  render();
+  schedule();
 }
 function review(i) {
+  if (busy || i < 0 || i >= frames.length) return;
   playing = false;
   lastError = "";
   index = i;
+  resetMotion(false);
   render();
   schedule();
 }
 el("timeline").oninput = (e) => review(Number(e.target.value));
 el("prev").onclick = () => review(index - 1);
 el("forward").onclick = () => {
+  if (busy) return;
   playing = false;
-  next();
-};
-el("play").onclick = () => {
-  if (current().done) {
-    index = 0;
+  if (motion.active) {
+    stopMotion();
+    resetMotion(false);
     render();
   }
-  playing = !playing;
+  next(true);
+};
+el("play").onclick = () => {
+  if (current().done && !motion.active) {
+    index = 0;
+    resetMotion(false);
+    render();
+  }
+  playing = !(playing || motion.manual);
+  motion.manual = false;
   lastError = "";
   controls();
   schedule();
-  if (playing && !busy) next();
 };
 let resumeAfterDialog = false;
 el("new").onclick = () => {
-  if (!current() || current().done || frames.at(-1).tick === 0)
+  if (
+    !current() ||
+    (current().done && !motion.active) ||
+    frames.at(-1).tick === 0
+  )
     return loadRun(false);
   resumeAfterDialog = playing;
+  motion.manual = false;
   playing = false;
   schedule();
   controls();
@@ -739,4 +631,4 @@ el("filter").onclick = () => {
   if (current()) renderLog(current());
 };
 new ResizeObserver(() => setZoom(zoom)).observe(viewport);
-loadRun(true);
+window.addEventListener("DOMContentLoaded", () => loadRun(true));

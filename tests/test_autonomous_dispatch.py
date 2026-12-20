@@ -92,3 +92,31 @@ async def test_new_report_can_divert_a_dispatched_engine():
         assert run.calls['incoming']['stage'] == 'Crew en route'
     finally:
         await run.city.close()
+
+
+@pytest.mark.asyncio
+async def test_animation_trace_matches_real_movements_and_admissions():
+    run = AutonomousDispatch(ScriptedDispatcher(), seed=1)
+    try:
+        for _ in range(80):
+            before = run.snapshot()
+            await run.step()
+            after = run.snapshot()
+            events = after['log'][len(before['log']):]
+            for event in events:
+                assert event['tick'] == after['tick']
+                assert event['node'] in after['points']
+                if event['kind'] in ('travel', 'approach'):
+                    assert run.network.is_usable(event['origin'], event['node'])
+            moves = {e['actor']: e for e in events if e['kind'] == 'travel'}
+            for old, new in zip(before['ambulances'], after['ambulances']):
+                if old['node'] != new['node']:
+                    move = moves[new['id']]
+                    assert (move['origin'], move['node']) == (old['node'], new['node'])
+            if run.done:
+                break
+        assert run.done
+        for action in ['reserve', 'extract', 'extracted', 'load', 'arrive_at_hospital', 'admit']:
+            assert sum(e['kind'] == action for e in run.log) == after['reported']
+    finally:
+        await run.city.close()
