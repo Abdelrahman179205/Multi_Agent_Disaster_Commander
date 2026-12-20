@@ -94,7 +94,8 @@ class RouteSupervisor:
         if ambulance.mission is None:
             return None
         matches = [entry.commitment_id for entry in self.road.ledger.active()
-                   if entry.plan_id == ambulance.mission.plan_id]
+                   if entry.plan_id == ambulance.mission.plan_id
+                   and self.road.committed_routes[entry.commitment_id].vehicle_id == ambulance.agent_id]
         return matches[0] if len(matches) == 1 else None
 
     def sync_progress(self) -> None:

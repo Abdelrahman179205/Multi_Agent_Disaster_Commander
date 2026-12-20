@@ -58,6 +58,11 @@ class TransportRoutes:
         self._records: dict[UUID, TransportRouteRecord] = {}
         self._approaches: dict[UUID, ApproachRouteRecord] = {}
 
+    def reset(self, plan_id: UUID) -> None:
+        """Forget the old route after the plan itself was amended."""
+        self._records.pop(plan_id, None)
+        self._approaches.pop(plan_id, None)
+
     def get(self, plan_id: UUID) -> TransportRouteRecord | None:
         return self._records.get(plan_id)
 
@@ -123,7 +128,7 @@ class TransportRoutes:
         if type(record.revision) is not int or record.revision < 0:
             raise ValueError("Invalid approach revision")
         pickup, transport = record.pickup_route, record.transport_route
-        if (not pickup or not transport or pickup[-1] != patient.location
+        if (not pickup or not transport or pickup[-1] != self.state.route_anchor(plan)[1]
                 or transport[-1] != plan.hospital.location
                 or (not record.pickup_completed and transport[0] != pickup[-1])
                 or record.location not in (transport if record.pickup_completed else pickup)):

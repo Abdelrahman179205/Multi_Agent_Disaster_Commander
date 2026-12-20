@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Disaster Commander · Response simulation</title>
-    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=7" />
-    <script defer src="/dispatch-assets/district.js?v=7"></script>
-    <script defer src="/dispatch-assets/motion.js?v=7"></script>
-    <script defer src="/dispatch-assets/desk.js?v=7"></script>
-    <script defer src="/dispatch-assets/effects.js?v=7"></script>
+    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=20" />
+    <script defer src="/dispatch-assets/district.js?v=20"></script>
+    <script defer src="/dispatch-assets/motion.js?v=20"></script>
+    <script defer src="/dispatch-assets/desk.js?v=20"></script>
+    <script defer src="/dispatch-assets/effects.js?v=20"></script>
   </head>
   <body>
     <header>
@@ -19,6 +19,9 @@
         </h1>
       </div>
       <div class="stats">
+        <div title="Simulated minutes since the first report">
+          <i data-icon="Clock3"></i><b id="minute">0</b> min
+        </div>
         <div>
           <i data-icon="Siren"></i><b id="active">—</b><span id="incidentLabel">Open incident</span>
         </div>
@@ -29,6 +32,7 @@
           <i data-icon="Users"></i><b id="count">—</b> Patients delivered
         </div>
       </div>
+      <span id="brain" role="status" title="Which model makes the decisions">Checking model</span>
       <button id="new"><i data-icon="Plus"></i>New scenario</button>
     </header>
     <main>
@@ -126,10 +130,17 @@
       <aside>
         <nav aria-label="Response details">
           <button data-panel="calls" aria-pressed="true">Incident</button
+          ><button data-panel="plan" aria-pressed="false">Plan</button
+          ><button data-panel="patients" aria-pressed="false">Patients</button
           ><button data-panel="units" aria-pressed="false">Units</button
           ><button data-panel="beds" aria-pressed="false">Hospitals</button>
         </nav>
         <section id="details" aria-label="Response details"></section>
+        <form id="operator" aria-label="Change the situation">
+          <label for="event">Change the situation</label>
+          <select id="event" disabled><option value="">Available after the start</option></select>
+          <button id="apply" disabled>Apply</button>
+        </form>
         <section class="radio">
           <div class="heading">
             <i data-icon="Radio"></i>
@@ -140,6 +151,12 @@
         </section>
       </aside>
     </main>
+    <dialog id="talk" aria-labelledby="talkTitle">
+      <h2 id="talkTitle">Messages</h2>
+      <p id="talkInfo"></p>
+      <div id="talkRows"></div>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
     <dialog id="confirm">
       <h2>Start a new scenario?</h2>
       <p>This replaces the current map and its recorded steps.</p>

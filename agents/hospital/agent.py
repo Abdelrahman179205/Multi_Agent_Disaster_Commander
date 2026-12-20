@@ -105,6 +105,7 @@ class HospitalAgent(BaseAgent):
         self.name = name or agent_id
         self.total_beds = total_beds
         self.urgent_reserve = urgent_reserve
+        self.surge_beds = 0            # extra beds it may open if the Commander asks
         self.accepted_priorities = frozenset(
             PatientPriority(p) for p in (accepted_priorities or PatientPriority))
         self.commander_id = commander_id
@@ -228,13 +229,22 @@ class HospitalAgent(BaseAgent):
             return self._refuse(message, "Proposal requests require a valid patient_priority")
 
         available = self.available_beds
+        suitable = self.is_suitable(priority, available)
+        surge = False
+        if message.payload.get("counter_offer") == "open_surge_bed" and not (available and suitable):
+            # Second negotiation round: the Commander asked for a concession.
+            if not self.in_service or self.surge_beds < 1:
+                return self._refuse(message, "No surge bed can be staffed")
+            if priority not in URGENT_PRIORITIES or priority not in self.accepted_priorities:
+                return self._refuse(message, "Surge beds are kept for critical and high priority patients")
+            available, suitable, surge = 1, True, True
         proposal = HospitalProposal(
             case_id=message.case_id,
             patient_id=message.patient_id,
             conversation_id=message.conversation_id,
             agent_id=self.agent_id,
             available_beds=available,
-            suitable=self.is_suitable(priority, available),
+            suitable=suitable,
             location=self.location,
         )
         self._issued[str(proposal.proposal_id)] = IssuedProposal(
@@ -243,11 +253,13 @@ class HospitalAgent(BaseAgent):
             patient_id=proposal.patient_id,
             conversation_id=proposal.conversation_id,
             priority=priority,
+            surge=surge,
         )
         self._last_case_id = message.case_id
         return self.create_reply(
             message, MessageType.PROPOSE, capacity=available,
-            payload={"proposal": proposal.model_dump(mode="json")})
+            payload={"proposal": proposal.model_dump(mode="json"),
+                     **({"concession": "surge_bed"} if surge else {})})
 
     # ----------------------------------------------
     # Commitment requests (reserve a bed)
@@ -281,11 +293,20 @@ class HospitalAgent(BaseAgent):
                 message, MessageType.ACCEPT,
                 payload={**ack, "reservation_id": reservation.reservation_id})
 
+        issued = self._issued.get(request.proposal_id)
+        opens_bed = bool(issued and issued.surge and self.in_service and self.surge_beds
+                         and self.available_beds < 1)
+        if opens_bed:
+            self.total_beds += 1
         refusal = self._commit_blocker(message, request)
         if refusal is not None:
+            if opens_bed:
+                self.total_beds -= 1
             return self._refuse(message, refusal, payload=ack)
+        if opens_bed:
+            self.surge_beds -= 1
+            self._record("surge_bed_opened", f"Opened for {issued.patient_id}")
 
-        issued = self._issued[request.proposal_id]
         self._reservation_seq += 1
         reservation = Reservation(
             reservation_id=f"{self.agent_id}-BED-{self._reservation_seq:03d}",

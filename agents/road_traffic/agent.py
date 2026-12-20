@@ -129,6 +129,7 @@ class RoadTrafficAgent(BaseAgent):
         self.progress: dict[str, dict] = {}
         self.outbox: list[AgentMessage] = []
         self._issued: dict[str, RouteProposal] = {}
+        self._continuations: set[str] = set()   # routes for a mission already under way
         self._last_case_id: str | None = None
         self._update_sequence = 0
         self._handling = 0
@@ -225,6 +226,8 @@ class RoadTrafficAgent(BaseAgent):
             feasible=True,
         )
         self._issued[str(proposal.proposal_id)] = proposal.model_copy(deep=True)
+        if message.payload.get("continues_mission") is True:
+            self._continuations.add(str(proposal.proposal_id))
 
         return self.create_reply(
             message,
@@ -303,7 +306,8 @@ class RoadTrafficAgent(BaseAgent):
             "conversation ID": plan.conversation_id == message.conversation_id,
             "vehicle ID": route.vehicle_id == plan.vehicle.agent_id,
             "hospital ID": route.hospital_id == plan.hospital.agent_id,
-            "pickup origin": route.pickup_route[0] == plan.vehicle.location,
+            "pickup origin": (str(route.proposal_id) in self._continuations
+                              or route.pickup_route[0] == plan.vehicle.location),
             "transport destination": route.transport_route[-1] == plan.hospital.location,
             "pickup and transport junction": route.pickup_route[-1] == route.transport_route[0],
         }

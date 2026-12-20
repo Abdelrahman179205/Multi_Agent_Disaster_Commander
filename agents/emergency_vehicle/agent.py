@@ -169,6 +169,9 @@ class EmergencyVehicleAgent(BaseAgent):
         if message.message_type == MessageType.INFORM and action == "release":
             return self._handle_release(message)
 
+        if message.message_type == MessageType.INFORM and action == "redirect":
+            return self._handle_redirect(message)
+
         return self._refuse(
             message,
             "Unsupported message type or action",
@@ -356,6 +359,68 @@ class EmergencyVehicleAgent(BaseAgent):
             self.ledger.close(cid, "released")
 
         return self.create_reply(message, MessageType.ACCEPT, payload=ack)
+
+    # Redirection to another hospital (the commitment and custody are kept)
+
+    def _handle_redirect(self, message: AgentMessage) -> AgentMessage:
+        """Change only the destination of the active mission, from where it is now."""
+        ack = {name: message.payload.get(name)
+               for name in ("action", "commitment_id", "plan_id", "proposal_id")}
+        mission = self.mission
+        try:
+            plan = ResponsePlan.model_validate(message.payload.get("plan"))
+            route = plan.route
+            if (mission is None or not self.ledger.is_active(str(ack["commitment_id"]))
+                    or mission.commitment_id != ack["commitment_id"]
+                    or (mission.plan_id, mission.proposal_id) != (ack["plan_id"], ack["proposal_id"])
+                    or (str(plan.plan_id), str(plan.vehicle.proposal_id)) != (
+                        mission.plan_id, mission.proposal_id)
+                    or (plan.case_id, plan.patient_id, plan.conversation_id) != (
+                        mission.case_id, mission.patient_id, mission.conversation_id)):
+                raise ValueError("Redirect does not match the active mission")
+            if self.phase == TransportPhase.OUT_OF_SERVICE:
+                raise ValueError("Ambulance is out of service")
+            boarding = self.location if mission.pickup_completed else mission.pickup_location
+            if (route.vehicle_id != self.agent_id or route.hospital_id != plan.hospital.agent_id
+                    or route.pickup_route[0] != self.location or route.pickup_route[-1] != boarding
+                    or route.transport_route[0] != boarding
+                    or route.transport_route[-1] != plan.hospital.location):
+                raise ValueError("Redirect route does not continue from the ambulance location")
+            if self.route_checker is not None:
+                problems = list(self.route_checker(
+                    route.pickup_route[:-1] + route.transport_route))
+                if problems:
+                    raise ValueError("Redirect route is not drivable: " + "; ".join(problems))
+        except (ValueError, ValidationError) as exc:
+            return self._refuse(message, str(exc), payload=ack)
+
+        mission.hospital_id = plan.hospital.agent_id
+        mission.hospital_location = plan.hospital.location
+        mission.pickup_route = list(route.pickup_route)
+        mission.transport_route = list(route.transport_route)
+        mission.pickup_eta = route.pickup_eta
+        mission.transport_eta = route.transport_eta
+        mission.route_agent_id = route.agent_id
+        mission.route_revision = 0
+        mission.route_blocked = False
+        mission.blocked_reasons = []
+        if self.phase == TransportPhase.AT_HOSPITAL:
+            self._transition(TransportPhase.TRANSPORTING, note=f"Sent on to {mission.hospital_id}")
+        else:
+            self.history.append(PhaseTransition(
+                previous=self.phase, phase=self.phase, location=self.location,
+                note=f"Redirected to {mission.hospital_id}"))
+        return self.create_reply(message, MessageType.ACCEPT, payload=ack)
+
+    def reposition(self, next_location: str) -> None:
+        """Move an unassigned ambulance one segment, for example to a staging point."""
+        if not self.is_available_for_assignment:
+            raise InvalidTransitionError("Only a free ambulance can be repositioned")
+        if self.route_checker is not None:
+            problems = list(self.route_checker([self.location, next_location]))
+            if problems:
+                raise RouteBlockedError("Cannot reposition: " + "; ".join(problems))
+        self.location = next_location
 
     def _close_mission(self, outcome: str, *, note: str, sim_time: float | None = None) -> None:
         mission = self.mission

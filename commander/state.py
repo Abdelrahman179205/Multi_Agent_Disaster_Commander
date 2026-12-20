@@ -13,6 +13,8 @@ class OperationalState:
         self._plans: dict[UUID, ResponsePlan] = {}
         self._commitments: dict[UUID, Commitment] = {}
         self._finished: set[UUID] = set()
+        self._superseded: set[UUID] = set()
+        self._anchors: dict[UUID, tuple[str, str]] = {}
 
     def add_incident(self, incident: Incident) -> None:
         if incident.case_id in self._incidents:
@@ -194,8 +196,61 @@ class OperationalState:
         return self._commitments[commitment_id].model_copy(deep=True)
 
     def list_commitments(self, plan_id: UUID | None = None) -> list[Commitment]:
+        """All commitments, or the ones a plan relies on now.
+
+        A commitment replaced by ``amend_plan`` stays in the full list, so an
+        agent that has not been released yet is still treated as taken.
+        """
         return [c.model_copy(deep=True) for c in self._commitments.values()
-                if plan_id is None or c.plan_id == plan_id]
+                if plan_id is None or (c.plan_id == plan_id
+                                       and c.commitment_id not in self._superseded)]
+
+    def set_route_anchor(self, proposal_id: UUID, vehicle_location: str, pickup_location: str) -> None:
+        """Record where a mission already under way stood when its route was offered."""
+        self._anchors[proposal_id] = (vehicle_location, pickup_location)
+
+    def route_anchor(self, plan: ResponsePlan) -> tuple[str, str]:
+        """(start of the pickup leg, place where the patient boards)."""
+        return self._anchors.get(plan.route.proposal_id) or (
+            plan.vehicle.location, self.get_patient(plan.case_id, plan.patient_id).location)
+
+    def amend_plan(self, plan: ResponsePlan, accepted: list[Commitment]) -> list[Commitment]:
+        """Swap the broken parts of a confirmed plan for already accepted ones.
+
+        Returns the commitments that were replaced; the caller releases them.
+        """
+        old = self.get_plan(plan.plan_id)
+        if old.status != TaskStatus.CONFIRMED:
+            raise ValueError("Only a confirmed plan can be amended")
+        if (plan.case_id, plan.patient_id, plan.conversation_id) != (
+                old.case_id, old.patient_id, old.conversation_id):
+            raise ValueError("An amendment must keep the case, patient and conversation")
+        roles = self.selected_roles(plan)
+        if len(roles) != 4 or any(self.get_proposal(p.proposal_id) != p for p in (
+                plan.rescue, plan.vehicle, plan.route, plan.hospital)):
+            raise ValueError("Amended proposals must match the stored offers")
+        replaced = [c for c in self.list_commitments(plan.plan_id) if c.proposal_id not in roles]
+        kept = {c.proposal_id for c in self.list_commitments(plan.plan_id)
+                if c.proposal_id in roles and c.status == "accepted"}
+        fresh = {c.proposal_id: c for c in accepted}
+        if kept | set(fresh) != set(roles) or kept & set(fresh):
+            raise ValueError("An amendment needs exactly one accepted commitment per role")
+        for c in accepted:
+            if (c.status != "accepted" or c.plan_id != plan.plan_id
+                    or roles[c.proposal_id] != (c.agent_id, c.agent, c.task)
+                    or (c.agent == AgentType.HOSPITAL and not c.reservation_id)):
+                raise ValueError("Amended commitment does not match the plan")
+        self._superseded.update(c.commitment_id for c in replaced)
+        for c in accepted:
+            self._commitments[c.commitment_id] = c.model_copy(deep=True)
+        self._plans[plan.plan_id] = plan.model_copy(deep=True, update={"status": TaskStatus.CONFIRMED})
+        return replaced
+
+    def keep_unresolved(self, commitment: Commitment) -> None:
+        """Remember an unanswered request, so its agent is not booked again by mistake."""
+        self._commitments[commitment.commitment_id] = commitment.model_copy(
+            deep=True, update={"status": "failed"})
+        self._superseded.add(commitment.commitment_id)
 
     def update_commitment(self, commitment_id: UUID, status: str, *,
                           reservation_id: str | None = None) -> Commitment:

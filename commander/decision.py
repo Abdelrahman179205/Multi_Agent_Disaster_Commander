@@ -96,12 +96,18 @@ class DecisionEngine:
             selected = await self.plan_selector(patient, ranked)
             if not any(selected is item for item in ranked):
                 raise ValueError("Dispatch selection is outside the validated candidate set")
-            ranked = [selected]
+            # The other safe offers stay available if an agent refuses this one.
+            ranked = [selected] + [item for item in ranked if item is not selected]
 
         attempted = []
         last_reason = None
+        refused_offers = set()
         for item in ranked:
             plan = item.plan
+            # An agent that refused has answered for that offer. Do not ask again.
+            if refused_offers.intersection(p.proposal_id for p in (
+                    plan.hospital, plan.rescue, plan.vehicle, plan.route)):
+                continue
             violations = self.bundle.violations(plan)
             if violations:
                 last_reason = "; ".join(violations)
@@ -125,6 +131,8 @@ class DecisionEngine:
                 return DecisionResult("confirmed", plan=result.plan,
                                       attempted_plan_ids=tuple(attempted))
             last_reason = result.reason
+            refused_offers.update(c.proposal_id for c in self.state.list_commitments(plan.plan_id)
+                                  if c.status == "refused")
             if result.unresolved_commitments:
                 # Do not try another plan for this patient until recovery is confirmed.
                 return DecisionResult("recovery_required", reason=last_reason,

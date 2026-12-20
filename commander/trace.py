@@ -99,6 +99,7 @@ class EventTrace:
 
         self._events: list[TraceEvent] = []
         self._next_sequence = 1
+        self.clock = None  # Optional: returns the current simulated minute.
 
     def record(
         self,
@@ -127,7 +128,11 @@ class EventTrace:
             agent_id=agent_id,
             recipient_id=recipient_id,
             message_id=message_id,
-            simulation_time=simulation_time,
+            simulation_time=(
+                self.clock()
+                if simulation_time is None and self.clock is not None
+                else simulation_time
+            ),
             details=details if details is not None else {},
         )
 

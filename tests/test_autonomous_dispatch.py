@@ -3,12 +3,12 @@ import httpx
 import pytest
 import networkx as nx
 
-from commander.llm_dispatch import OllamaDispatcher, ModelUnavailable
+from commander.llm_dispatch import GuardedPlanner, ModelUnavailable, OllamaDispatcher, RulePlanner, guard_plan, pick_model
 from simulation.autonomous_dispatch import AutonomousDispatch
 from simulation.generated_district import generate
 
 
-class ScriptedDispatcher:
+class ScriptedDispatcher(RulePlanner):
     model = 'test-only'
 
     def __init__(self, last=False):

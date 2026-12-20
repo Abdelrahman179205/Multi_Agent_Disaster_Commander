@@ -82,6 +82,7 @@ class IssuedProposal:
     patient_id: str
     conversation_id: str
     priority: PatientPriority
+    surge: bool = False
 
 
 @dataclass

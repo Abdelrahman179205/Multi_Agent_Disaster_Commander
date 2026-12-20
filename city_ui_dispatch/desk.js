@@ -55,7 +55,7 @@ function action(c, s) {
   if (c.stage === "Mitigating") return types[c.kind][2];
   if (c.stage === "Reported") return "Awaiting crew assignment";
   if (c.stage === "Complete") return "All patients admitted";
-  const moving = s.ambulances.filter((a) => a.call === c.id);
+  const moving = s.ambulances.filter((a) => a.call === c.id && a.phase !== "staging");
   if (moving.some((a) => ["transporting", "at_hospital"].includes(a.phase)))
     return "Transport to hospital underway";
   return moving.length
@@ -70,6 +70,8 @@ function describe(u, s) {
     return action(call, s).replace(unit(u.id) + " ", "") + " · " + dest;
   return (
     {
+      staging: "Waiting near " + dest,
+      out_of_service: "Broken down",
       assigned: "Assigned to " + dest,
       en_route_to_pickup: "Driving to " + dest,
       at_pickup: "At pickup · " + dest,
@@ -319,6 +321,10 @@ function renderDetails(s) {
         contents.push(element("p", "detour", readable(message, s)));
       }
     }
+  } else if (panel === "plan") {
+    contents.push(...planPanel(s));
+  } else if (panel === "patients") {
+    contents.push(...patientPanel(s));
   } else {
     const rows =
       panel === "units"
@@ -362,6 +368,135 @@ function readable(text, s) {
       (_, n) => n + (n === "1" ? " patient" : " patients"),
     );
 }
+const stepNames = {
+  send_hazard_crew: "Send the hazard crew",
+  stage_ambulances: "Move ambulances close to the scene",
+  wait_for_scene_clearance: "Wait until the scene is safe",
+  book_bed_and_route: "Book a team, an ambulance, a route and a bed",
+  extract_patient: "Bring the patient out",
+  transport_patient: "Drive to the hospital",
+  confirm_handover: "Confirm the handover",
+};
+function decidedBy(e) {
+  return e.source === "llm" ? "LLM · " + e.model : "Rules";
+}
+function planPanel(s) {
+  const out = [];
+  for (const [id, plan] of Object.entries(s.plans || {})) {
+    const call = s.calls.find((c) => c.id === id);
+    const event = s.log.findLast((e) => e.plan && e.call === id);
+    const box = element("div", "plan");
+    const row = (title, text) => {
+      if (text) box.append(element("h3", "", title), element("p", "", readable(String(text), s)));
+    };
+    box.append(
+      element("strong", "", types[call.kind][0] + " · " + zone(call.zone)),
+      element("small", "", "Version " + plan.revision + " · minute " + plan.minute + " · " + (event ? decidedBy(event) : "")),
+    );
+    if (plan.revision > 1) row("Why it was revised", plan.trigger);
+    row("Situation", plan.assessment);
+    row("Reasoning", plan.reasoning);
+    row("Patient order", plan.patient_order.map((p) => readable(p, s)).join(" → "));
+    const steps = element("ol");
+    for (const step of plan.steps) steps.append(element("li", "", stepNames[step] || step));
+    box.append(element("h3", "", "Steps"), steps);
+    row("Risks", plan.risks.join(". "));
+    row("Backup hospital", plan.backup_hospital);
+    row("If a step fails", plan.if_it_fails);
+    if (event?.corrected?.length)
+      row("Corrected by the safety rules", event.corrected.join(", "));
+    out.push(box);
+  }
+  return out.length ? out : [element("p", "info", "The Commander writes a plan before it acts. Start the simulation to see it.")];
+}
+function patientPanel(s) {
+  return (s.patients || []).map((p) => {
+    const line = element("div", "person");
+    const state = p.delivered
+      ? "In hospital at minute " + p.handover
+      : p.unresolved
+        ? "Waiting: " + readable(p.unresolved, s)
+        : p.ambulance
+          ? (p.extracted ? "Out of danger" : "Plan confirmed")
+          : "Waiting";
+    const team = p.ambulance
+      ? [p.rescue, p.ambulance, p.hospital].map((x) => readable(x, s)).join(" · ")
+      : "";
+    const talk = element("button", "", "Messages");
+    talk.onclick = () => showTalk(s.seed, p.id);
+    const text = element("div");
+    text.append(element("b", "", readable(p.id, s) + " · " + p.priority), element("span", "", state), element("small", "", team));
+    line.append(text, talk);
+    return line;
+  });
+}
+const acts = {
+  request_for_proposals: "asks for an offer",
+  propose: "offers",
+  refuse: "refuses",
+  accept: "accepts",
+  inform: "informs",
+  failure: "did not answer",
+  plan_rejected: "rejects a plan",
+  plan_confirmed: "confirms the plan",
+  replanning_started: "starts replanning",
+  replanning_completed: "finishes replanning",
+  replanning_failed: "finds no replacement",
+  patient_handover: "records the handover",
+};
+async function showTalk(seed, id) {
+  const data = await request("runs/" + seed + "/patients/" + id, "GET", true);
+  const s = current();
+  el("talkTitle").textContent = readable(id, s) + " · messages between agents";
+  const ids = [...new Set(data.messages.map((m) => m.conversation).filter(Boolean))];
+  el("talkInfo").textContent = data.messages.length
+    ? data.messages.length + " messages in " + ids.length + (ids.length === 1 ? " conversation." : " conversations.") + " Latest: " + ids.at(-1)
+    : "No messages yet. The Commander asks for offers when the scene is safe.";
+  const rows = data.messages.map((m) => {
+    const line = element("div", "message " + m.act);
+    const who = readable(m.sender.replace("CMD-01", "Commander"), s);
+    const to = m.receiver ? " → " + readable(m.receiver.replace("CMD-01", "Commander"), s) : "";
+    let what = m.act === "accept" && m.sender === "CMD-01" ? "books this offer" : acts[m.act] || m.act;
+    if (m.action === "release") what = m.sender === "CMD-01" ? "cancels the booking" : "confirms the cancellation";
+    if (m.action === "redirect") what = m.sender === "CMD-01" ? "gives a new destination" : "accepts the new destination";
+    if (m.round === 2) what = "asks again for a surge bed (round 2)";
+    const facts = [];
+    if (m.usable === false) facts.push("not usable");
+    if (m.beds != null) facts.push(m.beds + (m.beds === 1 ? " free bed" : " free beds"));
+    if (m.eta != null) facts.push(m.eta + " min");
+    if (m.act === "accept" && m.reservation) facts.push(m.reservation);
+    if (m.reason) facts.push(readable(m.reason, s));
+    line.append(
+      element("small", "", "min " + (m.minute ?? 0).toFixed(0)),
+      element("span", "", who + to + " " + what + (facts.length ? " · " + facts.join(" · ") : "")),
+    );
+    return line;
+  });
+  el("talkRows").replaceChildren(...rows);
+  if (!el("talk").open) el("talk").showModal();
+}
+function renderOperator(s) {
+  const select = el("event"), ready = s && index === frames.length - 1 && !s.done && s.actions?.length;
+  const key = ready ? s.actions.map((a) => a.id).join() : "";
+  if (select.dataset.key !== key) {
+    const kept = select.value;
+    select.replaceChildren(...(ready
+      ? s.actions.map((a) => new Option(a.label, a.id))
+      : [new Option(s?.done ? "The response is complete" : "Available after the start", "")]));
+    if (ready && s.actions.some((a) => a.id === kept)) select.value = kept;
+    select.dataset.key = key;
+  }
+  select.disabled = el("apply").disabled = !ready || busy;
+}
+function renderBrain(s) {
+  const b = s?.brain, pill = el("brain");
+  if (!b) return;
+  pill.textContent = b.online ? "LLM · " + b.model : "Rules only · no LLM";
+  pill.className = b.online ? "on" : "off";
+  pill.title = b.online
+    ? "Ollama is connected. LLM decisions: " + b.decisions.llm + ". Rule decisions: " + b.decisions.rules + "."
+    : (b.error || "Ollama is not running.") + " The backup rules decide until the next scenario.";
+}
 function renderLog(s) {
   const log = el("log"),
     items = [];
@@ -382,9 +517,9 @@ function renderLog(s) {
       element(
         "b",
         "",
-        decision ? "AI Commander" : readable(event.actor, s),
+        decision ? "Commander" : readable(event.actor, s),
       ),
-      element("small", "", "Step " + event.tick),
+      element("small", "", "min " + Math.round(event.minute ?? event.tick)),
     );
     li.append(head, element("p", "", readable(event.text, s)));
     if (event.route?.length > 1) {
@@ -405,9 +540,23 @@ function renderLog(s) {
       const details = element("details");
       details.append(
         element("summary", "", decision ? "Why this decision?" : "More details"),
-        element("p", "", readable(event.reason, s)),
       );
-      if (decision) details.append(element("small", "", "Model · " + s.model));
+      if (event.analysis) details.append(element("p", "", readable(event.analysis, s)));
+      details.append(element("p", "", readable(event.reason, s)));
+      if (event.options) {
+        const table = element("table");
+        table.append(rowOf("th", ["Ambulance", "Team", "Hospital", "Total"]));
+        for (const o of event.options) {
+          const row = rowOf("td", [unit(o.ambulance), unit(o.rescue), hospital(o.hospital), o.total_eta + " min"]);
+          if (o.chosen) row.className = "chosen";
+          table.append(row);
+        }
+        details.append(table);
+      }
+      if (event.corrected?.length)
+        details.append(element("p", "", "Corrected by the safety rules: " + event.corrected.join(", ") + "."));
+      if (decision)
+        details.append(element("small", "", "Decided by " + decidedBy(event) + (event.seconds >= 0.1 ? " in " + event.seconds + " s" : "")));
       li.append(details);
     }
     items.push(li);
@@ -429,6 +578,11 @@ function renderLog(s) {
   log.dataset.seed = s.seed;
   log.dataset.filter = onlyDecisions;
   if (playing) log.scrollTop = 0;
+}
+function rowOf(tag, cells) {
+  const row = element("tr");
+  for (const text of cells) row.append(element(tag, "", text));
+  return row;
 }
 function controls() {
   const s = current(),
@@ -483,6 +637,8 @@ function controls() {
   );
   el("timeline").disabled = busy || frames.length < 2;
   el("step").textContent = "Step " + (s?.tick || 0);
+  renderOperator(s);
+  renderBrain(s);
   el("error").hidden = !lastError;
   el("error").textContent = lastError;
 }
@@ -497,12 +653,13 @@ function render() {
   el("incidentLabel").textContent = open === 1 ? "Open incident" : "Open incidents";
   el("deployed").textContent = deployed;
   el("unitLabel").textContent = deployed === 1 ? "Unit deployed" : "Units deployed";
+  el("minute").textContent = Math.round(s.minute ?? 0);
   el("count").textContent = s.delivered + " / " + s.reported;
   drawMap(s);
   renderDetails(s);
   renderLog(s);
 }
-async function request(path, method = "POST") {
+async function request(path, method = "POST", plain = false) {
   const response = await fetch("/dispatch/" + path, {
     method,
     cache: "no-store",
@@ -514,6 +671,7 @@ async function request(path, method = "POST") {
         "Simulation request failed.",
     );
   const data = await response.json();
+  if (plain) return data;
   if (
     !Array.isArray(data.log) ||
     !data.calls?.length ||
@@ -568,6 +726,11 @@ async function next(manual = false) {
       const s = await request(
         "runs/" + previous.seed + "/steps/" + previous.tick,
       );
+      if (s.waiting_for_operator && s.tick === previous.tick) {
+        playing = false;
+        lastError = "No safe plan is possible now. Choose an action under Change the situation.";
+        return;
+      }
       if (s.seed !== previous.seed || s.tick <= previous.tick)
         throw Error("The exercise stopped advancing. Resume to retry.");
       // Reuse immutable history across replay frames.
@@ -591,6 +754,9 @@ async function next(manual = false) {
   if (s.model_error) {
     playing = false;
     lastError = s.model_error + " Resume after reconnecting.";
+  } else if (s.waiting_for_operator) {
+    playing = false;
+    lastError = "No safe plan is possible now. Choose an action under Change the situation.";
   }
   resetMotion(!s.model_error);
   render();
@@ -628,6 +794,26 @@ el("play").onclick = () => {
   lastError = "";
   controls();
   schedule();
+};
+el("operator").onsubmit = async (event) => {
+  event.preventDefault();
+  const kind = el("event").value;
+  if (!kind || busy || index !== frames.length - 1) return;
+  try {
+    await request("runs/" + current().seed + "/events/" + kind, "POST", true);
+  } catch (e) {
+    lastError = e.message;
+    controls();
+    return;
+  }
+  lastError = "";
+  if (motion.active) {
+    stopMotion();
+    resetMotion(false);
+    render();
+  }
+  playing = true;
+  next();
 };
 let resumeAfterDialog = false;
 el("new").onclick = () => {

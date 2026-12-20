@@ -82,9 +82,12 @@ class MetroRanker(PlanRanker):
 class ParallelCity(AuditedCommandCenter):
     max_patients = MAX_PATIENTS
 
-    def __init__(self, *, roads=ROADS):
+    def __init__(self, *, roads=ROADS, extra_hospitals=None):
         self.commander = c = Commander()
-        locations = LocationConfig(stations=STATIONS, hospitals=HOSPITAL_LOCATIONS, zones=ZONES)
+        hospitals = {**HOSPITALS, **(extra_hospitals or {})}
+        hospital_locations = {**HOSPITAL_LOCATIONS,
+                              **{hid: f'LOCATION-{hid}' for hid in extra_hospitals or {}}}
+        locations = LocationConfig(stations=STATIONS, hospitals=hospital_locations, zones=ZONES)
         network = RoadNetwork()
         for node in locations.all_locations:
             network.add_location(node)
@@ -92,9 +95,9 @@ class ParallelCity(AuditedCommandCenter):
             network.add_road(a,b,minutes,two_way=True)
         self.member3 = ParallelMember3.build(c, locations, network)
         self.member2 = Member2Integration.create(c, guard=self.member3.guard)
-        profiles = {hid: HospitalProfile(hospital_id=hid, location=HOSPITAL_LOCATIONS[hid],
+        profiles = {hid: HospitalProfile(hospital_id=hid, location=hospital_locations[hid],
                                          total_beds=beds, urgent_reserve=0, name=name)
-                    for hid,(name,beds) in HOSPITALS.items()}
+                    for hid,(name,beds) in hospitals.items()}
         self.member4 = Member4Integration.create(c, locations=locations, profiles=profiles)
         # Four primary teams + two support teams. Every team is a real agent.
         self.teams = {}

@@ -101,6 +101,7 @@ class NegotiationEngine:
         self.state = state
         self.collector = collector
         self.commander_id = commander_id
+        self.counter_offers = False  # Optional second round, see counter_offer().
 
     # Build standardized proposal requests.
 
@@ -224,6 +225,42 @@ class NegotiationEngine:
             proposal
             for batch in batches
             for proposal in batch
+        ]
+
+    # Second round: ask for a concession when nobody can help on the first call.
+
+    async def counter_offer(
+        self,
+        result: NegotiationResult,
+        payload: dict,
+        timeout: float | None,
+    ) -> list[HospitalProposal]:
+        """Ask every hospital to open a surge bed. Each one may still refuse."""
+
+        if not self.counter_offers:
+            return []
+
+        proposals = await self._collect_batch(
+            [
+                self._make_request(
+                    result=result,
+                    recipient=AgentType.HOSPITAL,
+                    recipient_id=agent.agent_id,
+                    task=TaskType.HOSPITAL_RESERVATION,
+                    payload={**payload, "round": 2, "counter_offer": "open_surge_bed"},
+                )
+                for agent in self.registry.available_agents(AgentType.HOSPITAL)
+            ],
+            result,
+            timeout,
+        )
+
+        result.hospital_proposals.extend(proposals)
+
+        return [
+            proposal
+            for proposal in proposals
+            if proposal.suitable and proposal.available_beds > 0
         ]
 
     # Main negotiation process.
@@ -381,6 +418,14 @@ class NegotiationEngine:
             )
 
             return result
+
+        if not suitable_hospitals:
+
+            suitable_hospitals = await self.counter_offer(
+                result,
+                patient_payload,
+                timeout,
+            )
 
         if not suitable_hospitals:
 

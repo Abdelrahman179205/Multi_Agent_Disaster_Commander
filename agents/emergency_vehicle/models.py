@@ -54,6 +54,7 @@ ALLOWED_TRANSITIONS: dict[TransportPhase, frozenset[TransportPhase]] = {
     }),
     TransportPhase.AT_HOSPITAL: frozenset({
         TransportPhase.AVAILABLE,          # handover complete
+        TransportPhase.TRANSPORTING,       # sent on to another hospital
         TransportPhase.OUT_OF_SERVICE,
     }),
     TransportPhase.OUT_OF_SERVICE: frozenset({

@@ -142,6 +142,13 @@ class ConstraintValidator:
 
         route = plan.route
 
+        # A mission already under way is re-routed from where it stands now.
+        start, boarding = (
+            self.state.route_anchor(plan)
+            if patient is not None
+            else (plan.vehicle.location, None)
+        )
+
         if not route.feasible:
 
             violations.append(
@@ -160,7 +167,7 @@ class ConstraintValidator:
                 "route_hospital_mismatch"
             )
 
-        if route.pickup_route[0] != plan.vehicle.location:
+        if route.pickup_route[0] != start:
 
             violations.append(
                 "invalid_pickup_route_origin"
@@ -176,13 +183,13 @@ class ConstraintValidator:
 
         if patient is not None:
 
-            if route.pickup_route[-1] != patient.location:
+            if route.pickup_route[-1] != boarding:
 
                 violations.append(
                     "invalid_pickup_route_destination"
                 )
 
-            if route.transport_route[0] != patient.location:
+            if route.transport_route[0] != boarding:
 
                 violations.append(
                     "invalid_transport_route_origin"

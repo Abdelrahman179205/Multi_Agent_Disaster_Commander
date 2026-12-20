@@ -35,6 +35,15 @@ const eventNames = {
   reserve: "Bed reserved",
   waiting: "Waiting",
   complete: "Incident closed",
+  assess: "Plan written",
+  replan: "Plan revised",
+  disruption: "The situation changed",
+  reroute: "New route",
+  handoff: "Team replaced",
+  transfer: "Patient moved",
+  restored: "Back in service",
+  reflect: "Review",
+  escalate: "Operator needed",
 };
 function groupActions(s) {
   const actions = s.log.filter((e) => e.tick === s.tick);
@@ -42,7 +51,7 @@ function groupActions(s) {
     movement = [],
     work = [];
   for (const e of actions) {
-    if (["report", "review", "dispatch", "closure"].includes(e.kind))
+    if (["report", "review", "dispatch", "closure", "assess", "replan", "disruption", "reroute", "handoff", "restored", "escalate"].includes(e.kind))
       orders.push(e);
     else if (e.origin) movement.push(e);
     else work.push(e);
@@ -105,7 +114,8 @@ function displayFrame() {
   let delivered = s.delivered;
   const old = frames[index - 1];
   for (const e of pending.reverse()) {
-    if (e.kind === "complete") calls[0].stage = "Scene cleared";
+    const call = calls.find((c) => c.id === e.call) || calls[0];
+    if (e.kind === "complete") call.stage = "Scene cleared";
     if (e.kind !== "reserve" && e.kind !== "admit") continue;
     const h = hospitals.find((bed) => "LOCATION-" + bed.id === e.node);
     const i = ambulances.findIndex((a) => a.id === (e.vehicle || e.actor));
@@ -117,7 +127,7 @@ function displayFrame() {
       h.held++;
       h.occupied--;
       delivered--;
-      calls[0].delivered--;
+      call.delivered--;
     }
     h.label = h.free ? "AVAILABLE" : h.held ? "NO FREE BEDS" : "FULL";
   }
@@ -290,6 +300,14 @@ function showActions(force = false) {
       closure: "TriangleAlert",
       spill: "ShieldCheck",
       report: "Siren",
+      assess: "Route",
+      replan: "Route",
+      disruption: "TriangleAlert",
+      reroute: "Route",
+      handoff: "Users",
+      transfer: "HeartPulse",
+      restored: "CircleCheck",
+      escalate: "TriangleAlert",
     };
     if (e.kind === "mitigate") {
       const hazard = s.calls.find((c) => c.zone === e.node).kind;
