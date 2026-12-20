@@ -216,12 +216,31 @@ class AutonomousDispatch:
                 self.calls[incident.case_id]['stage'] = 'Complete'
         self.done = len(self.calls)==len(self.district['calls']) and all(p.delivered for p in self.city.patients())
 
+    def vehicle_view(self, ambulance):
+        mission = ambulance.mission
+        route = []
+        if mission:
+            pickup, transport = ambulance.remaining_route()
+            route = pickup if pickup is not None else transport
+        return dict(id=ambulance.agent_id, node=ambulance.location, phase=ambulance.phase.value,
+                    patient=mission.patient_id if mission else None,
+                    hospital=mission.hospital_id if mission else None,
+                    call=mission.case_id if mission else None, route=route)
+
     def snapshot(self):
+        crews = {}
+        for unit, crew in self.crews.items():
+            call = self.calls.get(crew['call'])
+            route = self.network.shortest_route(crew['node'], call['zone']).nodes if call else []
+            crews[unit] = dict(crew, route=route)
+        calls = []
+        for call in self.calls.values():
+            patients = self.commander.state.get_incident(call['id']).patients
+            calls.append(dict(call, delivered=sum(p.delivered for p in patients)))
         return dict(seed=self.district['seed'], tick=self.tick, done=self.done, points=self.district['points'],
                     roads=self.district['roads'], closed=sorted(self.network.closed_segments),
-                    calls=list(self.calls.values()), crews=self.crews, model=self.planner.model, log=list(self.log),
-                    ambulances=[dict(id=a.agent_id, node=a.location, phase=a.phase.value,
-                                     patient=a.mission.patient_id if a.mission else None) for a in self.city.member3.fleet],
+                    calls=calls, crews=crews, model=self.planner.model, log=list(self.log),
+                    ambulances=[self.vehicle_view(a) for a in self.city.member3.fleet],
                     hospitals=[dict(id=h.agent_id, free=h.available_beds, held=h.held_beds, occupied=h.occupied_beds,
                                 label=capacity_view(h.snapshot(),h.total_beds,in_service=h.in_service)['capacity_label'])
                                for h in self.city.member4.hospitals],

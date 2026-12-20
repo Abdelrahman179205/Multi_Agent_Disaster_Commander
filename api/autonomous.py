@@ -23,6 +23,13 @@ class ExerciseAPI:
         async def desk():
             return FileResponse(ASSETS/'index.html')
 
+        @router.get('/current')
+        async def current():
+            async with self.lock:
+                if self.runtime is None:
+                    self.runtime = AutonomousDispatch(self.planner)
+                return self.runtime.snapshot()
+
         @router.post('/runs')
         async def start():
             async with self.lock:

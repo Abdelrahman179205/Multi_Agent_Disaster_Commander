@@ -1,11 +1,130 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Incident desk · Disaster Commander</title><link rel="stylesheet" href="/dispatch-assets/desk.css">
-<script defer src="/dispatch-assets/desk.js"></script></head>
-<body><header><div><small>DISASTER COMMANDER</small><h1>Incident desk</h1></div><div class="buttons"><label for="speed">Playback</label><select id="speed"><option value="1100">Slow</option><option value="620" selected>Normal</option><option value="150">Fast</option></select><button id="new">New run</button></div></header>
-<main><p id="status" role="status">Start a run to open the incident map.</p>
-<div class="desk"><section><div class="section-head"><h2>Operations map</h2><span id="step"></span></div>
-<canvas id="map" aria-label="Incident locations, unit positions, hospitals and road closures" role="img"></canvas>
-<div class="legend"><span>■ Hospital</span><span>▲ Incident</span><span>▰ Response unit</span><span class="closure">╍ Closed road</span></div>
-<div class="controls"><button id="prev" disabled>Previous step</button><button id="play" disabled>Pause</button><button id="forward" disabled>Next step</button><span id="count"></span></div>
-<div class="section-head"><h2>Radio log</h2><small id="model"></small></div><ol id="log"></ol></section><aside><h2>Incident reports</h2><div id="calls"></div><h2>Units</h2><div id="units"></div><h2>Hospital beds</h2><table><thead><tr><th>Hospital</th><th>Free</th><th>Held</th><th>In use</th><th>Status</th></tr></thead><tbody id="beds"></tbody></table></aside></div></main></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Disaster Commander · Response simulation</title>
+    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=3" />
+    <script defer src="/dispatch-assets/desk.js?v=3"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" data-icon="Activity"></span>
+        <h1>Disaster Commander</h1>
+      </div>
+      <div class="stats">
+        <div>
+          <i data-icon="Siren"></i><b id="active">—</b> Active incidents
+        </div>
+        <div>
+          <i data-icon="Ambulance"></i><b id="deployed">—</b> Units deployed
+        </div>
+        <div>
+          <i data-icon="Users"></i><b id="count">—</b> Patients delivered
+        </div>
+      </div>
+      <button id="new"><i data-icon="Plus"></i>New scenario</button>
+    </header>
+    <main>
+      <section class="field" aria-label="Response simulation">
+        <div class="toolbar">
+          <h2>Response map</h2>
+          <span id="status" role="status">Connecting</span>
+          <div class="zoom">
+            <button id="less" aria-label="Zoom out" data-icon="Minus"></button
+            ><button
+              id="fit"
+              aria-label="Fit map"
+              data-icon="LocateFixed"
+            ></button
+            ><button id="more" aria-label="Zoom in" data-icon="Plus"></button>
+          </div>
+        </div>
+        <div
+          class="viewport"
+          id="viewport"
+          tabindex="0"
+          aria-label="District map. Use arrow keys to pan when zoomed."
+        >
+          <div id="world">
+            <canvas id="map" aria-hidden="true"></canvas>
+            <div id="locations"></div>
+            <div id="vehicles"></div>
+          </div>
+        </div>
+        <div id="decision" hidden>
+          <div>
+            <i data-icon="Radio"></i>Latest decision
+            <span id="decisionStep"></span>
+          </div>
+          <p id="reason"></p>
+        </div>
+        <div class="legend">
+          <span><i class="incident" data-icon="Flame"></i>Incident</span
+          ><span><i class="green" data-icon="Hospital"></i>Hospital</span
+          ><span><i class="blue" data-icon="Ambulance"></i>Ambulance</span
+          ><span><i class="red" data-icon="Truck"></i>Fire &amp; rescue</span
+          ><span><em></em>Closed road</span>
+        </div>
+        <div class="controls">
+          <button
+            id="prev"
+            disabled
+            aria-label="Previous step"
+            title="Previous step"
+            data-icon="StepBack"
+          ></button>
+          <button id="play" disabled>Start simulation</button>
+          <button
+            id="forward"
+            disabled
+            aria-label="Next step"
+            title="Next step"
+            data-icon="StepForward"
+          ></button>
+          <label for="timeline" id="step">Step 0</label
+          ><input
+            id="timeline"
+            type="range"
+            value="0"
+            min="0"
+            max="0"
+            disabled
+            aria-label="Review recorded steps"
+          />
+          <select id="speed" aria-label="Playback speed">
+            <option value="2100">Slow</option>
+            <option value="1150" selected>Normal</option>
+            <option value="360">Fast</option>
+          </select>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <aside>
+        <nav aria-label="Response details">
+          <button data-panel="calls" aria-pressed="true">Incidents</button
+          ><button data-panel="units" aria-pressed="false">Units</button
+          ><button data-panel="beds" aria-pressed="false">Hospitals</button>
+        </nav>
+        <section id="details" aria-label="Response details"></section>
+        <section class="radio">
+          <div class="heading">
+            <i data-icon="Radio"></i>
+            <h2>Dispatch log</h2>
+            <button id="filter" aria-pressed="false">Decisions only</button>
+          </div>
+          <ol id="log"></ol>
+        </section>
+      </aside>
+    </main>
+    <dialog id="confirm">
+      <h2>Start a new scenario?</h2>
+      <p>This replaces the current map and its recorded steps.</p>
+      <form method="dialog">
+        <button value="cancel">Keep current</button
+        ><button value="start">New scenario</button>
+      </form>
+    </dialog>
+  </body>
+</html>
