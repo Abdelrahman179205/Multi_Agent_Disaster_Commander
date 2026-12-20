@@ -1,4 +1,6 @@
 """Single-incident exercise sharing one Commander, fleet, road graph and bed ledger."""
+from simulation.dispatch_review import DispatchReview
+from time import perf_counter
 from agents.emergency_vehicle import TransportPhase
 from agents.incident_mitigation.models import HazardType
 from common.models import Incident, Patient
@@ -18,9 +20,15 @@ MITIGATION = {
 }
 
 
-class AutonomousDispatch:
-    def __init__(self, planner, *, seed=None):
+class AutonomousDispatch(DispatchReview):
+    def __init__(self, planner, *, seed=None, drill=None, policy="revised", patients=None, extra_roads=()):
         self.district = generate(seed)
+        if extra_roads:
+            self.district['roads'].extend(extra_roads)
+        if patients:
+            original = self.district['calls'][0]['patients']
+            self.district['calls'][0]['patients'] = [(f'PAT-{i+1:03}',original[i%len(original)][1])
+                                                      for i in range(patients)]
         self.city = ParallelCity(roads=self.district['roads'])
         self.commander = self.city.commander
         self.planner = planner
@@ -32,6 +40,7 @@ class AutonomousDispatch:
         self.crews = {unit: dict(node=base, types=skills, call=None)
                       for unit, (base, skills) in CREWS.items()}
         self.done = False
+        self.setup_review(drill,policy)
         self.publish_calls()
 
     def record(self, actor, text, kind, node, *, origin=None, reason=None, route=None, vehicle=None):
@@ -113,13 +122,28 @@ class AutonomousDispatch:
         # Preserve nearest eligible hospital policy. Let the model staff the mission.
         best = ranked[0].plan.route.transport_eta
         choices = [r for r in ranked if r.plan.route.transport_eta == best]
+        if self.policy == 'nearest':
+            choices = ranked
+        elif self.policy == 'revised':
+            # Keep the fastest hospital constraint, then remove slower pickup
+            # options for the same team and destination before LLM selection.
+            closest = {}
+            for r in choices:
+                key = (r.plan.hospital.agent_id,r.plan.rescue.agent_id)
+                closest[key] = min(closest.get(key,float('inf')),r.plan.route.pickup_eta)
+            choices = [r for r in choices if r.plan.route.pickup_eta ==
+                       closest[r.plan.hospital.agent_id,r.plan.rescue.agent_id]]
         rows = [dict(ambulance=r.plan.vehicle.agent_id, hospital=r.plan.hospital.agent_id,
                      rescue=r.plan.rescue.agent_id, pickup_eta=r.plan.route.pickup_eta,
                      transport_eta=r.plan.route.transport_eta, total_eta=r.estimated_eta,
                      team_location=self.city.team_locations[r.plan.rescue.agent_id])
                 for r in choices]
         task = f"Assign an ambulance, rescue team and bed for {patient.patient_id} at {patient.location} ({patient.priority.value})."
-        i, note = await self.planner.choose(task, self.situation(), rows)
+        if self.policy == 'nearest':
+            i = min(range(len(rows)),key=lambda j:(rows[j]['pickup_eta'],rows[j]['transport_eta']))
+            note = 'Nearest available ambulance with a feasible destination.'
+        else:
+            i, note = await self.planner.choose(task, self.situation(), rows)
         row = rows[i]
         self.record('Commander', f"Send {row['rescue']} and {row['ambulance']} to help {patient.patient_id}.",
                     "plan", patient.location, reason=note)
@@ -200,7 +224,7 @@ class AutonomousDispatch:
         if phase == TransportPhase.ASSIGNED:
             await city.execution.advance_vehicle(plan.plan_id, 'depart')
             self.record(ambulance.agent_id, f"Heading to {patient.location} to pick up {patient.patient_id}.",
-                        "depart", ambulance.location, route=plan.route.pickup_route)
+                        "depart", ambulance.location, route=ambulance.remaining_route()[0])
         elif phase in {TransportPhase.EN_ROUTE_TO_PICKUP, TransportPhase.TRANSPORTING}:
             pickup, transport = ambulance.remaining_route()
             route = pickup if pickup is not None else transport
@@ -218,17 +242,32 @@ class AutonomousDispatch:
         elif phase == TransportPhase.AT_PICKUP and patient.ready_for_transport:
             await city.execution.advance_vehicle(plan.plan_id, 'load_patient')
             self.record(ambulance.agent_id, f"{patient.patient_id} is on board and heading to {plan.hospital.agent_id}.",
-                        "load", ambulance.location, route=plan.route.transport_route)
+                        "load", ambulance.location, route=ambulance.remaining_route()[1])
         elif phase == TransportPhase.AT_HOSPITAL:
-            result = await city.execution.complete_handover(plan.plan_id)
+            try:
+                result = await city.execution.complete_handover(plan.plan_id)
+            except (ValueError,RuntimeError):
+                self.failed_handovers += 1
+                raise
             if result.status != 'completed':
                 raise ValueError(f'Handover requires attention: {result.status}')
             self.record(ambulance.agent_id, f'{plan.hospital.agent_id} has admitted {patient.patient_id}.', 'admit', ambulance.location)
         await self.city.flush()
 
     async def step(self):
-        if self.done:
+        if self.done or self.halted:
             return
+        try:
+            await self._step()
+        except (ValueError,RuntimeError) as exc:
+            from commander.llm_dispatch import ModelUnavailable
+            if isinstance(exc,ModelUnavailable):
+                raise
+            self.halted = f'Operator review required. {exc}'
+        finally:
+            self.observe_step()
+
+    async def _step(self):
         self.tick += 1
         new_calls = self.publish_calls()
         if self.tick == 1:
@@ -241,7 +280,11 @@ class AutonomousDispatch:
         self.move_crews()
         await self.city.flush()
         state = self.commander.state
-        for plan in list(state.list_plans()):
+        if self.drill and await self.disrupt():
+            return
+        if self.phase == 2:
+            self.resume_time = perf_counter()
+        for plan in list(state.list_plans()) if self.phase != 2 else []:
             if plan.status == TaskStatus.CONFIRMED:
                 await self.advance_mission(plan)
         waiting = []
@@ -252,6 +295,9 @@ class AutonomousDispatch:
                 plans = state.list_plans(incident.case_id, patient.patient_id)
                 if not patient.delivered and not any(p.status == TaskStatus.CONFIRMED for p in plans):
                     waiting.append((incident.case_id, patient))
+        if self.phase == 2:
+            affected = {p.patient_id for p in self.pending_loss[2]}
+            waiting = [(cid,p) for cid,p in waiting if p.patient_id in affected]
         while waiting and self.city.member3.fleet.available():
             index = 0
             if len(waiting) > 1:
@@ -262,14 +308,21 @@ class AutonomousDispatch:
                 self.record('Commander', f"Help {options[index]['patient']} next ({options[index]['priority']} priority).",
                             "priority", waiting[index][1].location, reason=note)
             cid, patient = waiting.pop(index)
-            result = await self.commander.coordinate_patient(cid, patient.patient_id)
+            result = await self.commander.coordinate_patient(cid, patient.patient_id, timeout=1.0)
             await self.city.flush()
             if result.confirmed:
                 self.record('Dispatch', f'{result.plan.hospital.agent_id} has reserved a bed for {patient.patient_id}.',
                             'reserve', result.plan.hospital.location, vehicle=result.plan.vehicle.agent_id)
             else:
+                if result.status == 'recovery_required':
+                    self.halted = 'Unconfirmed release. Operator must reconcile bookings before reassignment.'
+                    break
                 self.record('Dispatch', f'{patient.patient_id} is waiting for a team and a hospital bed.',
                             'waiting', patient.location, reason=result.reason)
+        if not self.halted:
+            self.finish_loss()
+        if waiting == [] and not self.active_plans() and any(e['kind']=='waiting' and e['tick']==self.tick for e in self.log):
+            self.halted = 'No safe assignment. Keep the case open for operator review.'
         for incident in state.list_incidents():
             if (self.calls[incident.case_id]['stage'] != 'Complete'
                     and all(p.delivered for p in incident.patients)):
@@ -298,7 +351,8 @@ class AutonomousDispatch:
         for call in self.calls.values():
             patients = self.commander.state.get_incident(call['id']).patients
             calls.append(dict(call, delivered=sum(p.delivered for p in patients)))
-        return dict(seed=self.district['seed'], tick=self.tick, done=self.done, points=self.district['points'],
+        return dict(seed=self.district['seed'], tick=self.tick, done=self.done, minutes=self.minutes,
+                    drill=self.drill, halted=self.halted, points=self.district['points'],
                     roads=self.district['roads'], closed=sorted(self.network.closed_segments),
                     calls=calls, crews=crews, model=self.planner.model, log=list(self.log),
                     ambulances=[self.vehicle_view(a) for a in self.city.member3.fleet],

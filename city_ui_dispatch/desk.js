@@ -311,6 +311,7 @@ function renderDetails(s) {
         centerCall();
       };
       contents.push(button);
+      if (s.drill) contents.push(element("p","drillNote","Disruption drill · Step " + s.tick + " · " + s.minutes + " simulated min"));
       const closure = s.log.find((e) => e.kind === "closure" && e.node === c.zone);
       if (closure) {
         const message = c.road && (cleared(c) || c.stage === "Containing spill")
@@ -455,6 +456,8 @@ function controls() {
   el("decision").classList.toggle("pending", busy && playing);
   el("decision").setAttribute("aria-busy", String(busy));
   el("new").disabled = busy;
+  el("audit").disabled = !s || busy;
+  el("drill").disabled = busy;
   el("repeat").disabled = busy || !motion.groups.length;
   document.body.classList.toggle("paused", !(playing || motion.manual));
   el("play").disabled = !s || (finished && !index);
@@ -474,7 +477,8 @@ function controls() {
     ),
   );
   el("prev").disabled = busy || index < 1;
-  el("forward").disabled = busy || !s || s.done;
+  if (s?.halted) el("play").disabled = true;
+  el("forward").disabled = busy || !s || s.done || !!s.halted;
   el("timeline").max = Math.max(0, frames.length - 1);
   el("timeline").value = index;
   el("timeline").setAttribute(
@@ -526,7 +530,7 @@ async function request(path, method = "POST") {
     );
   return data;
 }
-async function loadRun(initial) {
+async function loadRun(initial, drill = false) {
   if (busy) return;
   playing = false;
   stopMotion();
@@ -536,10 +540,11 @@ async function loadRun(initial) {
   controls();
   try {
     frames = [
-      await request(initial ? "current" : "runs", initial ? "GET" : "POST"),
+      await request(initial ? "current" : drill ? "runs?drill=true" : "runs", initial ? "GET" : "POST"),
     ];
     index = 0;
     playing = !initial;
+    lastError = current().halted || "";
     focusCall = null;
     resetMotion(false);
     setZoom(1);
@@ -588,11 +593,12 @@ async function next(manual = false) {
   if (index >= frames.length - 1) return;
   index++;
   const s = current();
+  if (s.halted) { playing = false; lastError = s.halted; }
   if (s.model_error) {
     playing = false;
     lastError = s.model_error + " Resume after reconnecting.";
   }
-  resetMotion(!s.model_error);
+  resetMotion(!s.model_error && !s.halted);
   render();
   schedule();
 }
@@ -630,13 +636,18 @@ el("play").onclick = () => {
   schedule();
 };
 let resumeAfterDialog = false;
-el("new").onclick = () => {
+let nextDrill = false;
+el("new").onclick = () => startScenario(false);
+el("drill").onclick = () => startScenario(true);
+function startScenario(drill) {
+  nextDrill = drill;
+  el("confirm").querySelector("h2").textContent = drill ? "Start a disruption drill?" : "Start a new scenario?";
   if (
     !current() ||
     (current().done && !motion.active) ||
     frames.at(-1).tick === 0
   )
-    return loadRun(false);
+    return loadRun(false, drill);
   resumeAfterDialog = playing;
   motion.manual = false;
   playing = false;
@@ -646,7 +657,7 @@ el("new").onclick = () => {
   el("confirm").showModal();
 };
 el("confirm").onclose = () => {
-  if (el("confirm").returnValue === "start") loadRun(false);
+  if (el("confirm").returnValue === "start") loadRun(false, nextDrill);
   else {
     playing = resumeAfterDialog;
     controls();

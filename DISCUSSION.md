@@ -1,0 +1,30 @@
+# Ollama discussion guide
+
+The base is the generated city at c8cc6af. The map, the grader experiments and the JSON evidence all use AutonomousDispatch. Keep Ollama running with qwen2.5:7b available. Run Start_City_Parallel.bat and open /dispatch/. Normal scenarios retain the incident roadblock. **Run drill** starts a new map and automatically adds two post-booking events before departure. **Evidence** pauses playback and opens the latest server state, even when reviewing an older frame. Export before starting another scenario.
+
+## Demonstrate the ten criteria
+
+1. **Core accuracy.** Run Run_Discussion_Tests.bat. Use the first table in discussion_runs/<UTC run>/index.html. All three policies receive the same map seed, patients and disruption rule. The nearest baseline selects the available ambulance with least pickup time, then least transport time, within validated offers. Crew and patient priority remain model decisions. Compare confirmed handovers, unresolved patients and pooled median minutes. A zero-bed response is an excluded offer. A refused commitment is an agent declining a booking. Neither is an executed violation.
+2. **Decision.** Open Evidence and expand the bid round. The scene must be safe before negotiation. Rescue readiness, vehicle availability, road feasibility, hospital suitability and capacity constrain the candidate set. Ollama decides crew, patient order and a valid transport bundle. A proposal does not reserve a bed. The hospital, rescue, vehicle and route must all commit. Failed confirmation triggers rollback. If release cannot be confirmed or no assignment is possible, the operator must reconcile resources before starting over.
+3. **Adaptation.** Follow the same patient through Detour and Hospital loss. A non-bridge edge on a booked trip closes. The road supervisor recalculates routes and keeps bookings. Hospital loss revokes all affected reservations. Old bundles are released and fresh bids are gathered before dispatch. Expand Before and after for identifiers. If no safe detour exists, the case stops for review. The wreck and initial incident roadblock stay closed.
+4. **Improvement.** The earlier policy reproduces the original shortlist. Revised removes slower pickup alternatives per rescue team and destination before Ollama chooses. It may trade flexibility for shorter pickup. Read measured changes in the table. Each batch dates the earlier run before replaying the same seed set. For a fresh holdout, use e.g. Run_Discussion_Tests.bat --seed 8101 --count 10 once and keep the output. Seeds 4101–4103 were used in scripted development checks. The comparison is an ablation, not evidence of training. Use the same machine, model and load. A seed fixes the environment, not every model choice or exact disrupted edge.
+5. **Interaction.** Select a patient. Check hazard, original and replacement plans, responsible agents, bid refusals, bed history and handover minute. An invalidated old plan can be marked failed even when the patient was delivered on a replacement.
+6. **Integration.** Join MIT-01 hazard updates by case ID to each patient's negotiations by conversation ID. Do not claim all agents share one conversation. Export includes the graph, actions, reservations, clock, bed snapshots and agent messages. Compare route segments to roads and the reservation ID to the admission. Timeout tests repeat a released commit and check refusal and unchanged beds.
+7. **Scale.** Compare 3 and 8 patients with and without a configured shortcut. Follow links, recovery p95, peak duplicate holds across hospitals and patients per simulated hour. Configuration is supplied to the same simulator via extra_roads. The added edge is recorded in roads.
+8. **Invalid input.** The last three trials delay a real hospital reply past one second, remove a bed offer before commitment, or withdraw every bed. Check fault_triggered, timeouts, released_after_timeout, late_commit_refused, invalid_dispatches, failed_reassignments and unresolved patients. Released reservations are counted on timeout, not as independent TTL expiry. Full capacity should leave the case open without transport. A failed model request pauses the live demo.
+9. **Present.** Quote one row from Matched road example for the same patient across control, closure and closure plus capacity loss. Explain which bed stayed or changed. Compare the best resolved trial (lowest incident median, then seed) and every row with unresolved patients. A safe unresolved case is preferable to unauthorized transport.
+10. **Document.** Preserve the dated directory, including every numbered JSON source, trials.csv and index.html. Record the Git revision and installed model with the results. The project README covers installation. Each member should demonstrate their own module.
+
+## Measurement boundaries
+
+Every step costs its longest concurrent travel segment or two simulated minutes without travel. Handover is counted on confirmed delivery. Recovery seconds are elapsed computation including model calls, excluding playback between steps. Report nearest-rank p95 over recovered events, counted once per step. Missing recovery has no latency and must be reported separately. The earlier and revised runs are timestamped within the same experiment. The table cannot establish a historical trend. Model responses and CPU load can vary. The simulator uses one classroom incident, local in-memory agents, synthetic roads and simulated faults. It is not a real dispatch service.
+
+## Team walkthrough
+
+- Abdelrahman Sherif — Commander negotiation, constraints, booking, rollback, integration and Ollama map.
+- Ahmed Elsayed — incident reporting, hazard mitigation and safe access.
+- Mahmoud Ali — emergency vehicles, graph, road closure and detour.
+- Yousef Mohamed — hospital offers, admission, capacity and canceled reservations.
+- Mohamed Negm — rescue extraction, patient status and dashboard.
+
+Use python -m evaluation.ollama_review --fixture only to verify wiring without a model. Its results are explicitly labeled as tests. Never present them as live Ollama evidence.

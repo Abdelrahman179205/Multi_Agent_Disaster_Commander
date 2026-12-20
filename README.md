@@ -1,5 +1,9 @@
 # Multi-Agent Disaster Commander
 
+## Ollama discussion demo
+
+Start Ollama and run `Start_City_Parallel.bat`. Click **Run drill** for automatic disruption after reservation. Open **Evidence** to trace a patient. Run `Run_Discussion_Tests.bat` separately to generate dated tables with the local model. See the [ten discussion criteria](DISCUSSION.md).
+
 ## Overview
 
 An academic multi-agent simulation developed for the

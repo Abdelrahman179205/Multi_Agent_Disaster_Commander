@@ -4,11 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Disaster Commander · Response simulation</title>
-    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=7" />
-    <script defer src="/dispatch-assets/district.js?v=7"></script>
-    <script defer src="/dispatch-assets/motion.js?v=7"></script>
-    <script defer src="/dispatch-assets/desk.js?v=7"></script>
-    <script defer src="/dispatch-assets/effects.js?v=7"></script>
+    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=8" />
+    <script defer src="/dispatch-assets/district.js?v=8"></script>
+    <script defer src="/dispatch-assets/motion.js?v=8"></script>
+    <script defer src="/dispatch-assets/desk.js?v=8"></script>
+    <script defer src="/dispatch-assets/review.js?v=8"></script>
+    <script defer src="/dispatch-assets/effects.js?v=8"></script>
   </head>
   <body>
     <header>
@@ -37,6 +38,7 @@
           <h2>Response map</h2>
           <span id="status" role="status">Connecting</span>
           <div class="zoom">
+            <button id="drill" title="Close a road after reservation, then remove hospital capacity">Run drill</button>
             <button
               id="effects"
               aria-pressed="true"
@@ -133,13 +135,17 @@
         <section class="radio">
           <div class="heading">
             <i data-icon="Radio"></i>
-            <h2>Dispatch log</h2>
+            <h2>Dispatch log</h2><button id="audit">Evidence</button>
             <button id="filter" aria-pressed="false">Decisions only</button>
           </div>
           <ol id="log"></ol>
         </section>
       </aside>
     </main>
+    <dialog id="evidence" aria-labelledby="traceTitle">
+      <form method="dialog"><h2 id="traceTitle">Patient evidence</h2><button>Close</button></form>
+      <div id="report"></div>
+    </dialog>
     <dialog id="confirm">
       <h2>Start a new scenario?</h2>
       <p>This replaces the current map and its recorded steps.</p>

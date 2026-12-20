@@ -88,6 +88,9 @@ class DecisionEngine:
         negotiation = await self.negotiator.negotiate(case_id, patient_id, timeout=timeout)
         candidates = self.generator.generate(negotiation)
         ranked = self.ranker.rank(candidates)
+        observer = getattr(self, "observe_bids", None)
+        if observer:
+            observer(negotiation, candidates, ranked)
         if not ranked:
             return DecisionResult("blocked", reason=candidates.blocked_reason
                                   or "No feasible ranked plans")
