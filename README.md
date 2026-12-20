@@ -119,6 +119,7 @@ in-memory. Run one mode at a time; stop it with Ctrl+C before starting another.
 | Expanded city, 5 hospitals, 1–12 patients | `Start_City_Expanded.bat` | http://127.0.0.1:8011 |
 | Parallel city, 4 ambulances, 1–12 patients | `Start_City_Parallel.bat` | http://127.0.0.1:8012 |
 | Step-by-step dashboard | see below | http://127.0.0.1:8501 |
+| **Discussion demo, no Ollama needed**: step-by-step dashboard + parallel city together | `Start_Discussion.bat` | http://127.0.0.1:8501 and http://127.0.0.1:8012/ |
 
 Details for each mode are in `docs/command_center.md`, `docs/city_simulator.md`,
 `docs/expanded_city.md` and `docs/parallel_city.md`.
