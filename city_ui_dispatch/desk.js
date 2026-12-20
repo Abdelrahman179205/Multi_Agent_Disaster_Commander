@@ -18,6 +18,7 @@ document
   .querySelectorAll("[data-icon]")
   .forEach((x) => x.append(icon(x.dataset.icon)));
 const types = {
+  tanker_explosion: ["Petrol tanker explosion", "Flame", "Fighting tanker fire"],
   fire: ["Fire", "Flame", "Fighting fire"],
   gas_leak: ["Gas leak", "Wind", "Isolating leak"],
   structural_collapse: ["Building collapse", "Building2", "Securing structure"],
@@ -50,6 +51,7 @@ function action(c, s) {
   const crew = Object.entries(s.crews).find(([, v]) => v.call === c.id);
   if (c.stage === "Crew en route" && crew)
     return unit(crew[0]) + (crew[1].node === c.zone ? " on site" : " en route");
+  if (c.stage === "Containing spill") return "Fire out · Containing spilled petrol";
   if (c.stage === "Mitigating") return types[c.kind][2];
   if (c.stage === "Reported") return "Awaiting crew assignment";
   if (c.stage === "Complete") return "All patients admitted";
@@ -139,13 +141,14 @@ function drawMap(s) {
   const fleet = units(s);
   for (const u of fleet)
     if (u.call && (!focusCall || u.call === focusCall)) {
-      const from = s.log.findLast(
+      const from = current().log.findLast(
         (e) => e.tick === s.tick && e.actor === u.id && e.kind === "travel",
       )?.origin;
       const route = from ? [from, u.node, ...u.route.slice(1)] : u.route;
       path(ctx, route, u.phase ? "#58cdff" : "#ff896d", 5);
       path(ctx, route, "#ffffffba", 1.5, [6, 9]);
     }
+  drawMinutes(ctx, s);
   ctx.restore();
   const labels = [];
   for (const [id, [x, y]] of Object.entries(points)) {
@@ -157,15 +160,16 @@ function drawMap(s) {
         "hazard" +
         (cleared(c) ? " safe" : "") +
         (focusCall === c.id ? " selected" : "");
-      label = compact ? zone(id) : types[c.kind][0] + " · " + id.slice(-1);
-      symbol = cleared(c) ? "Check" : types[c.kind][1];
+      label = c.road ? zone(id) + " · Pickup"
+        : compact ? zone(id) : types[c.kind][0] + " · " + id.slice(-1);
+      symbol = cleared(c) ? "Check" : c.road ? "MapPin" : types[c.kind][1];
     } else if (bed) {
-      kind = bed.free ? "hospital" : "hospital full";
+      kind = bed.free ? "hospital" : bed.held ? "hospital reserved" : "hospital full";
       label =
         "H" +
         Number(bed.id.slice(-2)) +
         " · " +
-        (bed.free ? bed.free + " free" : bed.held ? "Held" : "Full");
+        (!bed.held && !bed.free ? "Full" : bed.free + " free");
       symbol = "Plus";
     } else if (id.startsWith("STATION")) {
       kind = "base";
@@ -177,6 +181,7 @@ function drawMap(s) {
     }
     const item = element("div", "node " + kind);
     item.dataset.node = id;
+    if (bed?.held && y > h - 62) item.classList.add("bottomBed");
     if (c) {
       item.title = action(c, s);
       item.dataset.hazard = c.kind;
@@ -197,9 +202,25 @@ function drawMap(s) {
     if (symbol) {
       const pin = element("span", "pin");
       pin.append(icon(symbol));
-      item.append(pin, element("span", "caption", label));
+      const caption = element("span", "caption", label);
+      if (bed?.held) caption.append(element("span", "held", bed.held + " reserved"));
+      item.append(pin, caption);
     } else item.textContent = label;
     labels.push(item);
+  }
+  const wreck = s.calls.find((c) => c.road);
+  if (wreck) {
+    const [a, b] = wreck.road;
+    const [x, y] = street(a, b, 0.5);
+    const truck = element("div", "tanker");
+    truck.classList.toggle("vertical", points[a][0] === points[b][0]);
+    truck.classList.toggle("burning", !cleared(wreck) && wreck.stage !== "Containing spill");
+    truck.classList.toggle("spill", wreck.stage === "Containing spill");
+    truck.style.left = x + "px";
+    truck.style.top = y + "px";
+    truck.title = "Petrol tanker · " + action(wreck, s);
+    truck.append(element("i", "tank"), icon("Flame"));
+    labels.push(truck);
   }
   el("locations").replaceChildren(...labels);
   positionFleet(s);
@@ -222,7 +243,7 @@ function setZoom(value) {
   world.style.height = viewport.clientHeight * zoom + "px";
   el("less").disabled = zoom <= 1;
   el("more").disabled = zoom >= 2.5;
-  if (current()) drawMap(current());
+  if (current()) drawMap(displayFrame());
   viewport.scrollTo(
     cx * world.clientWidth - viewport.clientWidth / 2,
     cy * world.clientHeight - viewport.clientHeight / 2,
@@ -292,7 +313,10 @@ function renderDetails(s) {
       contents.push(button);
       const closure = s.log.find((e) => e.kind === "closure" && e.node === c.zone);
       if (closure) {
-        contents.push(element("p", "detour", readable(closure.text, s)));
+        const message = c.road && (cleared(c) || c.stage === "Containing spill")
+          ? "The tanker wreck still blocks the road between " + c.road.join(" and ") + "."
+          : closure.text;
+        contents.push(element("p", "detour", readable(message, s)));
       }
     }
   } else {
@@ -341,16 +365,17 @@ function readable(text, s) {
 function renderLog(s) {
   const log = el("log"),
     items = [];
+  // Travel can animate ahead of other work in the same step. Only count
+  // entries that can appear here when resuming the incremental log.
+  const entries = s.log.filter((e) => e.kind !== "travel" && e.kind !== "approach");
   const update =
     log.dataset.seed === String(s.seed) &&
     log.dataset.filter === String(onlyDecisions) &&
-    Number(log.dataset.size) <= s.log.length;
+    Number(log.dataset.size) <= entries.length;
   const offset = update ? Number(log.dataset.size) : 0;
-  for (const event of s.log.slice(offset).reverse()) {
+  for (const event of entries.slice(offset).reverse()) {
     const decision = event.actor === "Commander";
     if (onlyDecisions && !decision) continue;
-    // Individual street crossings are shown on the animated map.
-    if (event.kind === "travel" || event.kind === "approach") continue;
     const li = element("li", decision ? "decision" : ""),
       head = element("div");
     head.append(
@@ -362,6 +387,20 @@ function renderLog(s) {
       element("small", "", "Step " + event.tick),
     );
     li.append(head, element("p", "", readable(event.text, s)));
+    if (event.route?.length > 1) {
+      const route = element("details", "routeCost");
+      const weights = event.route.slice(1).map((b, i) => {
+        const a = event.route[i];
+        return s.roads.find(([x, y]) => (x === a && y === b) || (y === a && x === b))[2];
+      });
+      route.append(
+        element("summary", "", "Fastest open route · " + event.minutes + " min"),
+        element("p", "", event.route.map((n) => readable(n, s)).join(" → ")),
+        element("p", "", weights.join(" + ") + " = " + event.minutes + " min"),
+        element("small", "", "Dijkstra adds travel times and skips closed roads."),
+      );
+      li.append(route);
+    }
     if (event.reason) {
       const details = element("details");
       details.append(
@@ -386,7 +425,7 @@ function renderLog(s) {
       );
     log.replaceChildren(...items);
   }
-  log.dataset.size = s.log.length;
+  log.dataset.size = entries.length;
   log.dataset.seed = s.seed;
   log.dataset.filter = onlyDecisions;
   if (playing) log.scrollTop = 0;
@@ -448,7 +487,7 @@ function controls() {
   el("error").textContent = lastError;
 }
 function render() {
-  const s = current();
+  const s = displayFrame();
   controls();
   if (!s) return;
   if (!s.calls.some((c) => c.id === focusCall)) focusCall = null;
@@ -631,15 +670,15 @@ document.querySelectorAll("[data-panel]").forEach(
         .forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
       el("details").scrollTop = 0;
       if (current()) {
-        renderDetails(current());
-        drawMap(current());
+        renderDetails(displayFrame());
+        drawMap(displayFrame());
       }
     }),
 );
 el("filter").onclick = () => {
   onlyDecisions = !onlyDecisions;
   el("filter").setAttribute("aria-pressed", String(onlyDecisions));
-  if (current()) renderLog(current());
+  if (current()) renderLog(displayFrame());
 };
 new ResizeObserver(() => setZoom(zoom)).observe(viewport);
 window.addEventListener("DOMContentLoaded", () => loadRun(true));

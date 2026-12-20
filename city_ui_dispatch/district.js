@@ -123,3 +123,32 @@ function streets(bg, s) {
     }
   }
 }
+
+// Label open links beside the lane so routes and vehicles stay readable.
+function drawMinutes(ctx, s) {
+  ctx.font = "bold 12px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const [a, b, minutes] of s.roads) {
+    if (s.closed.some(([x, y]) => x === a && y === b)) continue;
+    if (s.calls.some((c) => c.road?.includes(a) && c.road.includes(b))) continue;
+    const vertical = points[a][0] === points[b][0];
+    const [mx, my] = street(a, b, 0.5);
+    // Leave space for the two-line reserved-bed caption above this link.
+    const top = points[a][1] < points[b][1] ? a : b;
+    const reserved = vertical && s.hospitals.some((h) => h.held && top === "LOCATION-" + h.id);
+    const tight = reserved && my - points[top][1] < 54;
+    const offset = tight ? (mx > world.clientWidth / 2 ? -48 : 48) : 20;
+    const x = Math.round(mx + (vertical ? offset : 0));
+    const y = Math.round(my + (vertical ? (reserved && !tight ? 13 : 0) : -19));
+    ctx.fillStyle = "#0a192c";
+    ctx.beginPath();
+    ctx.roundRect(x - 9, y - 9, 18, 18, 5);
+    ctx.fill();
+    ctx.strokeStyle = "#7c92a8";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#f0f6ff";
+    ctx.fillText(minutes, x, y);
+  }
+}

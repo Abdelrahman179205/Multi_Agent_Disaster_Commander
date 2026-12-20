@@ -21,6 +21,7 @@ const eventNames = {
   approach: "Rescue approach",
   arrival: "Crew arrived",
   mitigate: "Making the scene safe",
+  spill: "Containing petrol spill",
   clear: "Scene safe",
   depart: "Departing",
   arrive_at_pickup: "At pickup",
@@ -54,6 +55,8 @@ function groupActions(s) {
       if (
         !group ||
         group.length >= 3 ||
+        ["admit", "reserve", "complete"].includes(e.kind) ||
+        ["admit", "reserve", "complete"].includes(group[0].kind) ||
         group.some((v) => v.node === e.node) ||
         e.actor === "Commander" ||
         group[0].actor === "Commander"
@@ -87,6 +90,38 @@ function resetMotion(animate) {
   motion.part = motion.active ? 0 : Math.max(0, motion.groups.length - 1);
   motion.fraction = motion.active ? 0 : 1;
   motion.shown = null;
+}
+// The server commits a full step atomically. Undo actions still waiting to
+// play on a temporary view, never on the ledger or the stored replay frames.
+function displayFrame() {
+  const s = current();
+  if (!s || !motion.active || motion.part === motion.groups.length - 1) return s;
+  const pending = motion.groups.slice(motion.part + 1).flat();
+  const future = new Set(pending);
+  const log = s.log.filter((e) => !future.has(e));
+  const hospitals = s.hospitals.map((h) => ({ ...h }));
+  const calls = s.calls.map((c) => ({ ...c }));
+  const ambulances = s.ambulances.slice();
+  let delivered = s.delivered;
+  const old = frames[index - 1];
+  for (const e of pending.reverse()) {
+    if (e.kind === "complete") calls[0].stage = "Scene cleared";
+    if (e.kind !== "reserve" && e.kind !== "admit") continue;
+    const h = hospitals.find((bed) => "LOCATION-" + bed.id === e.node);
+    const i = ambulances.findIndex((a) => a.id === (e.vehicle || e.actor));
+    if (i >= 0 && old) ambulances[i] = old.ambulances[i];
+    if (e.kind === "reserve") {
+      h.free++;
+      h.held--;
+    } else {
+      h.held++;
+      h.occupied--;
+      delivered--;
+      calls[0].delivered--;
+    }
+    h.label = h.free ? "AVAILABLE" : h.held ? "NO FREE BEDS" : "FULL";
+  }
+  return { ...s, log, hospitals, calls, delivered, ambulances, done: false };
 }
 function fleetStops(s, compact) {
   const stops = new Map(),
@@ -177,7 +212,7 @@ function positionFleet(s) {
 function showActions(force = false) {
   if (!force && motion.shown === motion.part) return;
   motion.shown = motion.part;
-  const s = current(),
+  const s = displayFrame(),
     group = motion.groups[motion.part] || [];
   const rows = [],
     cues = [],
@@ -203,7 +238,7 @@ function showActions(force = false) {
     const row = element("p", "actionRow");
     const actor = readable(e.actor, s);
     const text = readable(e.text, s);
-    const destination = driving ? readable(e.node, s) : "";
+    const destination = driving ? readable(e.node, s) + " · " + e.minutes + " min" : "";
     row.title = actor + " · " + text;
     row.append(
       element("b", "", actor + "  "),
@@ -218,9 +253,13 @@ function showActions(force = false) {
     }
     if (used.has(e.node) || !points[e.node]) continue;
     used.add(e.node);
-    const [x, y] =
-      e.kind === "closure" ? street(e.origin, e.node, 0.5) : points[e.node];
+    const wreck = s.calls.find((c) => c.road && c.zone === e.node);
+    const [x, y] = e.kind === "closure" ? street(e.origin, e.node, 0.5)
+      : wreck && ["report", "mitigate", "spill"].includes(e.kind)
+        ? street(...wreck.road, 0.5) : points[e.node];
     const cue = element("div", "cue " + e.kind);
+    if (wreck && e.kind === "closure" && !reduceMotion.matches)
+      cue.classList.add("ignition");
     cue.style.left = x + "px";
     cue.style.top = y + "px";
     const label = element(
@@ -249,13 +288,14 @@ function showActions(force = false) {
       arrive_at_hospital: "Hospital",
       waiting: "Clock3",
       closure: "TriangleAlert",
+      spill: "ShieldCheck",
       report: "Siren",
     };
     if (e.kind === "mitigate") {
       const hazard = s.calls.find((c) => c.zone === e.node).kind;
       cue.classList.add(hazard);
       label.prepend(icon(types[hazard][1]));
-      if (hazard === "fire") {
+      if (hazard === "fire" || hazard === "tanker_explosion") {
         const spray = element("i", "spray");
         for (let j = 0; j < 12; j++) spray.append(element("i"));
         cue.append(spray);
@@ -367,7 +407,7 @@ function frame(now) {
     if (motion.part + 1 < motion.groups.length) {
       motion.part++;
       motion.fraction = 0;
-      showActions();
+      render();
     } else {
       stopMotion();
       if (current().done) {

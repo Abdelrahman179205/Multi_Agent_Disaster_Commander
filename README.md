@@ -73,6 +73,22 @@ Expand “Why this decision?” in the dispatch log to see the model’s reasoni
 segment per logical step. A model failure pauses the exercise and displays the
 reason. Previous step reviews stored frames; Resume returns through that history.
 
+### Reading the response map
+
+Each open road shows its travel time in simulated minutes, based on its length
+and a seeded traffic delay of 0–3 minutes. Dijkstra’s algorithm minimizes the
+sum of open road times. Expand **Fastest open route** in the dispatch log to
+see the route and the addition. Playback steps are actions, not clock minutes.
+
+Planning leaves the bed count unchanged. A confirmed reservation moves one bed
+from free to reserved. Admission moves it from reserved to occupied. The map
+and Hospitals panel follow the current action during playback and review.
+
+A petrol tanker can explode midway along a generated street. The wreck blocks
+both directions. A fire engine reaches the marked pickup end via open streets.
+The fire and the fuel spill must both be under control before rescue and
+ambulance entry. The wreck stays on the closed street for the rest of the run.
+
 ## Run the system
 
 Every mode runs the real agents of all five members and is local and

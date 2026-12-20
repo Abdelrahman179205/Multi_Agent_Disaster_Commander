@@ -23,11 +23,16 @@ class ScriptedDispatcher:
 
 def test_district_is_reproducible_connected_and_variable():
     previous = set()
+    wrecks = set()
     for seed in range(40):
         d = generate(seed)
         assert d == generate(seed)
         graph = nx.Graph()
         graph.add_weighted_edges_from(d['roads'])
+        assert all(weight > 0 for _, _, weight in d['roads'])
+        if d['calls'][0]['kind'] == 'tanker_explosion':
+            assert d['calls'][0]['road'] == d['closed']
+            wrecks.add(tuple(d['points'][node] for node in d['closed']))
         graph.remove_edge(*d['closed'])
         assert nx.is_connected(graph)
         assert len(d['calls']) == 1
@@ -39,6 +44,7 @@ def test_district_is_reproducible_connected_and_variable():
             assert abs(xs.index(x) - xs.index(u)) + abs(ys.index(y) - ys.index(v)) == 1
         previous.add(frozenset(tuple(sorted((a,b))) for a,b,_ in d['roads']))
     assert len(previous) == 40
+    assert len(wrecks) > 1
 
 
 @pytest.mark.asyncio
@@ -101,20 +107,34 @@ async def test_new_report_can_divert_a_dispatched_engine():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [0, 1, 2, 4, 10])
+@pytest.mark.parametrize("seed", [0, 1, 2, 3, 4, 10])
 async def test_animation_trace_matches_real_movements_and_admissions(seed):
     run = AutonomousDispatch(ScriptedDispatcher(), seed=seed)
     try:
+        graph = nx.Graph()
+        graph.add_weighted_edges_from(run.district['roads'])
+        graph.remove_edge(*run.district['closed'])
         for _ in range(80):
             before = run.snapshot()
             await run.step()
             after = run.snapshot()
             events = after['log'][len(before['log']):]
+            for old, new in zip(before['hospitals'], after['hospitals']):
+                at_hospital = [e['kind'] for e in events if e['node'] == 'LOCATION-' + new['id']]
+                reserved, admitted = at_hospital.count('reserve'), at_hospital.count('admit')
+                assert new['free'] == old['free'] - reserved
+                assert new['held'] == old['held'] + reserved - admitted
+                assert new['occupied'] == old['occupied'] + admitted
             for event in events:
                 assert event['tick'] == after['tick']
                 assert event['node'] in after['points']
                 if event['kind'] in ('travel', 'approach'):
                     assert run.network.is_usable(event['origin'], event['node'])
+                    assert event['minutes'] == graph[event['origin']][event['node']]['weight']
+                if event['kind'] in ('dispatch', 'depart', 'load'):
+                    path = event['route']
+                    assert event['minutes'] == nx.path_weight(graph, path, 'weight')
+                    assert event['minutes'] == nx.shortest_path_length(graph, path[0], path[-1], weight='weight')
             moves = {e['actor']: e for e in events if e['kind'] == 'travel'}
             for old, new in zip(before['ambulances'], after['ambulances']):
                 if old['node'] != new['node']:
@@ -124,6 +144,10 @@ async def test_animation_trace_matches_real_movements_and_admissions(seed):
                 break
         assert run.done
         kinds = [e['kind'] for e in run.log]
+        if seed == 3:
+            assert after['calls'][0]['kind'] == 'tanker_explosion'
+            assert kinds.index('mitigate') < kinds.index('spill') < kinds.index('clear') < kinds.index('reserve')
+            assert next(e['actor'] for e in run.log if e['kind'] == 'mitigate').startswith('ENGINE-')
         assert kinds.index('closure') < kinds.index('dispatch') < kinds.index('travel')
         assert all(e['reason'] and e['reason'] not in e['text']
                    for e in run.log if e['actor'] == 'Commander')

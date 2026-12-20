@@ -8,8 +8,10 @@ from simulation.parallel_layout import POSITIONS, STATIONS
 from simulation.metro_layout import ZONES
 
 KINDS = {"fire": "Fire", "gas_leak": "Gas leak", "structural_collapse": "Building collapse",
-         "electrical": "Electrical incident", "flooding": "Flooding"}
+         "electrical": "Electrical incident", "flooding": "Flooding",
+         "tanker_explosion": "Petrol tanker explosion"}
 CLOSURES = {
+    "tanker_explosion": "A burning petrol tanker is blocking the road",
     "fire": "Firefighters need space to work",
     "gas_leak": "Gas is leaking nearby",
     "structural_collapse": "Rubble is blocking the road",
@@ -17,8 +19,8 @@ CLOSURES = {
     "flooding": "Water has covered the road",
 }
 CREWS = {
-    "ENGINE-1": (STATIONS["AMB-01"], ["fire", "gas_leak", "electrical"]),
-    "ENGINE-2": (STATIONS["AMB-03"], ["fire", "gas_leak", "electrical"]),
+    "ENGINE-1": (STATIONS["AMB-01"], ["fire", "gas_leak", "electrical", "tanker_explosion"]),
+    "ENGINE-2": (STATIONS["AMB-03"], ["fire", "gas_leak", "electrical", "tanker_explosion"]),
     "TECH-1": (STATIONS["AMB-02"], ["structural_collapse", "flooding"]),
     "TECH-2": (STATIONS["AMB-04"], ["structural_collapse", "flooding"]),
 }
@@ -43,9 +45,11 @@ def generate(seed=None):
     ys = [50, 146 + rng.randint(-10, 10), 242 + rng.randint(-10, 10), 338]
     points = {node: (xs[x], ys[y]) for (x, y), node in cells.items()}
     graph = nx.relabel_nodes(grid, cells)
+    # Separate stream keeps layout and incident sampling independent of traffic.
+    traffic = random.Random(f"traffic:{seed}")
     for a, b in graph.edges:
         distance = sum(abs(u - v) for u, v in zip(points[a], points[b]))
-        graph[a][b]['weight'] = round(distance / 44)
+        graph[a][b]['weight'] = max(1, round(distance / 44)) + traffic.randint(0, 3)
     roads = list(graph.edges.data('weight'))
     zone, kind = rng.choice(ZONES), rng.choice(list(KINDS))
     # Block the last street on the closest suitable crew's original approach.
@@ -55,5 +59,8 @@ def generate(seed=None):
     patients = [(f'PAT-{i+1:03}', rng.choice(['critical', 'high', 'medium', 'low']))
                 for i in range(rng.randint(2, 5))]
     call = dict(id='CALL-01', zone=zone, kind=kind, reported_at=0, patients=patients)
+    if kind == 'tanker_explosion':
+        # The wreck is midway down the closed street. Stage at its zone end.
+        call['road'] = (approach[-2], zone)
     return dict(seed=seed, points=points, roads=roads, calls=[call],
                 closed=(approach[-2], zone), obstacle=CLOSURES[kind])

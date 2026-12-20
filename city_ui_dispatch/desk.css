@@ -1369,3 +1369,92 @@ h1.scattered {
     grid-template-rows: auto minmax(320px, 1fr) auto auto auto;
   }
 }
+
+.legend .minuteKey {
+  background: #10233a;
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+.node .held {
+  display: block;
+  text-align: center;
+  color: #ffd28a;
+  font-size: 11px;
+}
+.node.reserved .pin {
+  background: #7c501c;
+  border-color: #ffd28a;
+}
+.node.reserved .caption {
+  color: #ffe6b8;
+  border-color: #aa7738;
+}
+.node.bottomBed .caption {
+  top: auto;
+  bottom: calc(100% + 3px);
+}
+.tanker {
+  position: absolute;
+  width: 44px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+.tanker .tank {
+  width: 42px;
+  height: 15px;
+  border-radius: 5px 3px 3px 5px;
+  background: linear-gradient(#bac7d5, #f4f9ff 35%, #bd4826 36% 61%, #97afbc 62%);
+  border-right: 10px solid #dc582c;
+  box-shadow: 0 0 0 2px #101928, 0 3px 5px #0009;
+}
+.tank:after {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 11px;
+  background: #122339;
+  margin: 2px 0 0 auto;
+}
+.tanker.vertical .tank {
+  transform: rotate(90deg);
+}
+.tanker svg {
+  display: none;
+}
+.tanker.burning svg {
+  position: absolute;
+  display: block;
+  width: 28px;
+  height: 30px;
+  bottom: 6px;
+  fill: #ff5726;
+  color: #ffe395;
+  filter: drop-shadow(0 0 7px #ff5a19);
+}
+.tanker.spill {
+  box-shadow: 0 0 15px 5px #e0a345af;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.paused) .tanker.burning svg {
+    animation: flicker 0.75s ease-in-out infinite alternate;
+    transform-origin: bottom center;
+  }
+}
+@keyframes flicker {
+  to { transform: scale(0.92, 1.22) rotate(-6deg); }
+}
+
+.cue.ignition:after {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff4b0 2%, #ff972d 28%, #ff512445 62%, transparent 70%);
+  transform: scale(calc(.25 + var(--progress) * 1.6));
+  opacity: calc(1 - var(--progress));
+}
