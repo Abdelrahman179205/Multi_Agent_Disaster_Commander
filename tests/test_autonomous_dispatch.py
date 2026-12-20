@@ -30,7 +30,13 @@ def test_district_is_reproducible_connected_and_variable():
         graph.add_weighted_edges_from(d['roads'])
         graph.remove_edge(*d['closed'])
         assert nx.is_connected(graph)
-        assert len({c['zone'] for c in d['calls']}) == len(d['calls']) >= 2
+        assert len(d['calls']) == 1
+        assert d['calls'][0]['zone'] == d['closed'][1]
+        xs, ys = (sorted(set(axis)) for axis in zip(*d['points'].values()))
+        for a, b, _ in d['roads']:
+            x, y = d['points'][a]
+            u, v = d['points'][b]
+            assert abs(xs.index(x) - xs.index(u)) + abs(ys.index(y) - ys.index(v)) == 1
         previous.add(frozenset(tuple(sorted((a,b))) for a,b,_ in d['roads']))
     assert len(previous) == 40
 
@@ -95,8 +101,9 @@ async def test_new_report_can_divert_a_dispatched_engine():
 
 
 @pytest.mark.asyncio
-async def test_animation_trace_matches_real_movements_and_admissions():
-    run = AutonomousDispatch(ScriptedDispatcher(), seed=1)
+@pytest.mark.parametrize("seed", [0, 1, 2, 4, 10])
+async def test_animation_trace_matches_real_movements_and_admissions(seed):
+    run = AutonomousDispatch(ScriptedDispatcher(), seed=seed)
     try:
         for _ in range(80):
             before = run.snapshot()
@@ -116,6 +123,10 @@ async def test_animation_trace_matches_real_movements_and_admissions():
             if run.done:
                 break
         assert run.done
+        kinds = [e['kind'] for e in run.log]
+        assert kinds.index('closure') < kinds.index('dispatch') < kinds.index('travel')
+        assert all(e['reason'] and e['reason'] not in e['text']
+                   for e in run.log if e['actor'] == 'Commander')
         for action in ['reserve', 'extract', 'extracted', 'load', 'arrive_at_hospital', 'admit']:
             assert sum(e['kind'] == action for e in run.log) == after['reported']
     finally:

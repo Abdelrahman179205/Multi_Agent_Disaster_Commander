@@ -1,26 +1,14 @@
 "use strict";
-// Each street and the vehicles travelling along it share this curve.
+// The road, route overlay and vehicle all use the same segment.
 function street(a, b, t) {
-  const [x, y] = points[a],
-    [u, v] = points[b];
-  const dx = u - x,
-    dy = v - y;
-  const bend = (a < b ? 1 : -1) * 0.08;
-  const k = bend * 4 * t * (1 - t);
-  return [x + dx * t - dy * k, y + dy * t + dx * k];
+  const [x, y] = points[a], [u, v] = points[b];
+  return [x + (u - x) * t, y + (v - y) * t];
 }
 function path(ctx, nodes, color, width, dash = []) {
   if (!nodes || nodes.length < 2) return;
   ctx.beginPath();
   ctx.moveTo(...points[nodes[0]]);
-  for (let i = 1; i < nodes.length; i++) {
-    const a = nodes[i - 1],
-      b = nodes[i],
-      [mx, my] = street(a, b, 0.5);
-    const [x, y] = points[a],
-      [u, v] = points[b];
-    ctx.quadraticCurveTo(2 * mx - (x + u) / 2, 2 * my - (y + v) / 2, u, v);
-  }
+  for (const node of nodes.slice(1)) ctx.lineTo(...points[node]);
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.setLineDash(dash);
@@ -33,79 +21,77 @@ function cityBlocks(ctx, w, h, seed) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  const scale = Math.max(0.8, Math.min(w / 950, h / 520));
-  ctx.fillStyle = "#25364a";
+  // Reserve the full street width before laying out any buildings or parks.
+  const boundaries = (axis, length) => [
+    -16,
+    ...[...new Set(Object.values(points).map((p) => p[axis]))].sort((a, b) => a - b),
+    length + 16,
+  ];
+  const xs = boundaries(0, w), ys = boundaries(1, h);
+  function block(x, y, width, height, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#1a2c40";
   ctx.fillRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.scale(scale, scale);
-  ctx.rotate((random() - 0.5) * 0.56);
-  const span = Math.hypot(w, h) / scale / 2 + 140;
-  for (let x = -span; x < span; x += 108) {
-    for (let y = -span; y < span; y += 76) {
-      const park = random() < 0.16;
-      ctx.fillStyle = park ? "#123f43" : "#142439";
-      ctx.beginPath();
-      ctx.roundRect(x, y, 102, 69, 6);
-      ctx.fill();
-      if (park) {
-        for (let i = 0; i < 44; i++) {
-          ctx.fillStyle = ["#18484a", "#205350", "#0d363d"][i % 3];
+  for (let i = 1; i < xs.length; i++) {
+    for (let j = 1; j < ys.length; j++) {
+      const x = xs[i - 1] + 15, y = ys[j - 1] + 15;
+      const width = xs[i] - x - 15, height = ys[j] - y - 15;
+      if (width < 18 || height < 18) continue;
+      block(x - 2, y - 2, width + 4, height + 4, 7, "#31455a");
+      if (random() < 0.18) {
+        block(x, y, width, height, 6, "#103c41");
+        const count = Math.min(180, width * height / 210);
+        for (let n = 0; n < count; n++) {
+          const cx = x + 7 + random() * (width - 14);
+          const cy = y + 7 + random() * (height - 14);
+          ctx.fillStyle = ["#18484a", "#205350", "#0d363d"][n % 3];
           ctx.beginPath();
-          ctx.arc(
-            x + 6 + random() * 90,
-            y + 6 + random() * 56,
-            2 + random() * 5,
-            0,
-            Math.PI * 2,
-          );
+          ctx.arc(cx, cy, 3 + random() * 4, 0, 2 * Math.PI);
           ctx.fill();
         }
-      } else {
-        const cols = 2 + Math.floor(random() * 4);
-        for (let i = 0; i < cols; i++)
-          for (let j = 0; j < 2; j++) {
-            if (random() < 0.13) continue;
-            const left = x + 6 + (i * 92) / cols,
-              top = y + 7 + j * 31,
-              bw = 92 / cols - 4,
-              bh = 13 + random() * 13;
-            ctx.fillStyle = "#0e1a2b";
-            ctx.fillRect(left + 2, top + 4, bw, bh);
-            ctx.fillStyle = random() < 0.5 ? "#21354a" : "#1c3046";
-            ctx.fillRect(left, top, bw, bh);
-            ctx.fillStyle = "#31455a";
-            ctx.fillRect(left, top, bw, 1);
-            for (let l = 0; l < bw - 4; l += 5)
-              if (random() < 0.29) {
-                ctx.fillStyle = random() < 0.7 ? "#b68b5866" : "#759ab483";
-                ctx.fillRect(left + l + 1, top + bh, 2, 1.4);
-              }
+        if (width > 90 && height > 54) {
+          const left = x + width / 2 - 33, top = y + height / 2 - 19;
+          block(left, top, 66, 38, 2, "#20605a");
+          ctx.strokeStyle = "#97c9b682";
+          ctx.strokeRect(left + 3, top + 3, 60, 32);
+          ctx.beginPath();
+          ctx.arc(left + 33, top + 19, 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.fillRect(left + 33, top + 3, 1, 32);
+        }
+        continue;
+      }
+      block(x, y, width, height, 6, "#122236");
+      const cols = Math.max(1, Math.round(width / (30 + random() * 24)));
+      const rows = Math.max(1, Math.round(height / (28 + random() * 14)));
+      const dx = width / cols, dy = height / rows;
+      for (let col = 0; col < cols; col++) {
+        for (let row = 0; row < rows; row++) {
+          const left = x + 4 + col * dx, top = y + 3 + row * dy;
+          const bw = dx - 8, bh = (dy - 9) * (0.76 + random() * 0.24);
+          block(left + 2, top + 4, bw, bh, 2, "#0b1728");
+          block(left, top, bw, bh, 2, random() < 0.5 ? "#24394f" : "#1c3046");
+          ctx.fillStyle = "#3a5065";
+          ctx.fillRect(left + 1, top, bw - 2, 1);
+          if (bw > 22 && bh > 16) {
+            ctx.fillRect(left + 4, top + 4, 7, 5);
+            ctx.fillStyle = "#17293e";
+            ctx.fillRect(left + 4, top + 5, 7, 5);
           }
+          for (let l = 1; l < bw - 3; l += 5) {
+            if (random() < 0.36) {
+              ctx.fillStyle = random() < 0.7 ? "#dbad6b88" : "#759ab483";
+              ctx.fillRect(left + l, top + bh, 2, 1.5);
+            }
+          }
+        }
       }
     }
-  }
-  ctx.restore();
-  const x = w * (0.28 + random() * 0.44);
-  ctx.beginPath();
-  ctx.moveTo(x, -60);
-  ctx.bezierCurveTo(
-    x + w * 0.34,
-    h * 0.32,
-    x - w * 0.28,
-    h * 0.65,
-    x + 20,
-    h + 60,
-  );
-  for (const [color, width] of [
-    ["#102437", 68],
-    ["#32637a", 58],
-    ["#0a324f", 54],
-    ["#0b3858", 45],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width * scale;
-    ctx.stroke();
   }
 }
 function streets(bg, s) {

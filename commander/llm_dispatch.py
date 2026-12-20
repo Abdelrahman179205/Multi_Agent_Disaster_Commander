@@ -31,8 +31,8 @@ class OllamaDispatcher:
                 "options": [dict(choice=i, **row) for i, row in enumerate(options)]}
         prompt = ("You are the incident commander in a fictional classroom simulation. "
                   "Select one listed action. Consider urgency, travel, other open calls and "
-                  "coverage. Give one short dispatch note naming the operational fact behind "
-                  "your choice. Respond only with the required JSON.")
+                  "coverage. Explain the main reason in one short sentence using everyday English. "
+                  "Avoid codes and jargon. Respond only with the required JSON.")
         messages = [{"role": "system", "content": prompt},
                     {"role": "user", "content": json.dumps(data, separators=(",", ":"))}]
         for attempt in range(2):

@@ -63,12 +63,13 @@ The launcher opens http://127.0.0.1:8012/dispatch/. Click **New run**.
 To use another installed Ollama model, set `$env:DISASTER_MODEL="your-model-tag"`
 in PowerShell before starting the launcher.
 
-Each run generates a connected district, two to four incident reports, patients,
-and a road closure. All calls share the same fleet and hospital ledgers. The
-Commander asks the model to assign compatible mitigation crews, prioritize
+Each run generates a new street grid and one incident with two to five patients.
+A street leading directly to the incident closes before crews leave. The cause
+matches the hazard and all locations remain reachable. Start a new run for
+another incident. The Commander asks the model to assign a suitable crew, prioritize
 waiting patients, and select a feasible ambulance/rescue team bundle for a
 nearest eligible hospital. Accepted offers still require actual agent commitments.
-Radio messages retain the model's short dispatch reason. Movement is one road
+Expand “Why this decision?” in the dispatch log to see the model’s reasoning. Movement is one road
 segment per logical step. A model failure pauses the exercise and displays the
 reason. Previous step reviews stored frames; Resume returns through that history.
 

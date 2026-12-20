@@ -402,6 +402,14 @@ nav button[aria-pressed="true"] {
   flex: none;
   scrollbar-width: thin;
 }
+.detour {
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 12px;
+  padding-left: 10px;
+  border-left: 3px dashed #c23625;
+  color: #783424;
+}
 .call {
   width: 100%;
   display: block;
@@ -515,6 +523,16 @@ li small {
   margin-left: auto;
   font-size: 12px;
   color: var(--muted);
+}
+li summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 0 2px;
+}
+li details p {
+  margin: 5px 0;
 }
 li.decision b {
   color: var(--accent);

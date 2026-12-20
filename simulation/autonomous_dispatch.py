@@ -1,12 +1,20 @@
-"""Multi-incident exercise sharing one Commander, fleet, road graph and bed ledger."""
+"""Single-incident exercise sharing one Commander, fleet, road graph and bed ledger."""
 from agents.emergency_vehicle import TransportPhase
 from agents.incident_mitigation.models import HazardType
 from common.models import Incident, Patient
 from common.enums import TaskStatus
-from simulation.generated_district import generate, KINDS
+from simulation.generated_district import generate, KINDS, CREWS
 from simulation.parallel_city import ParallelCity
-from simulation.parallel_layout import STATIONS
 from simulation.parallel_capacity import capacity_view
+
+
+MITIGATION = {
+    "fire": "Firefighters are putting out the fire",
+    "gas_leak": "Firefighters are stopping the gas leak",
+    "electrical": "Firefighters are shutting off power",
+    "structural_collapse": "Crews are stabilizing the building",
+    "flooding": "Crews are pumping out floodwater",
+}
 
 
 class AutonomousDispatch:
@@ -20,18 +28,17 @@ class AutonomousDispatch:
         self.tick = 0
         self.log = []
         self.calls = {}
-        self.crews = {
-            'ENGINE-1': dict(node=STATIONS['AMB-01'], types=['fire','gas_leak','electrical'], call=None),
-            'ENGINE-2': dict(node=STATIONS['AMB-03'], types=['fire','gas_leak','electrical'], call=None),
-            'TECH-1': dict(node=STATIONS['AMB-02'], types=['structural_collapse','flooding'], call=None),
-            'TECH-2': dict(node=STATIONS['AMB-04'], types=['structural_collapse','flooding'], call=None)}
+        self.crews = {unit: dict(node=base, types=skills, call=None)
+                      for unit, (base, skills) in CREWS.items()}
         self.done = False
         self.publish_calls()
 
-    def record(self, actor, text, kind, node, *, origin=None):
+    def record(self, actor, text, kind, node, *, origin=None, reason=None):
         event = dict(tick=self.tick, actor=actor, text=text, kind=kind, node=node)
         if origin is not None:
             event["origin"] = origin
+        if reason:
+            event["reason"] = reason
         self.log.append(event)
 
     def publish_calls(self):
@@ -50,7 +57,7 @@ class AutonomousDispatch:
                 agent.add_victim_report(cid, zone, patient_id=p.patient_id, priority=p.priority)
             self.calls[cid] = dict(id=cid, zone=zone, kind=item['kind'], stage='Reported',
                                    priorities=[p.priority.value for p in patients])
-            self.record('Dispatch', f"{incident.description} reported at {zone} · {len(patients)} patient(s)", "report", zone)
+            self.record('Dispatch', f"{incident.description} reported in {zone}. {len(patients)} people need help.", "report", zone)
             new_calls.add(cid)
         return new_calls
 
@@ -78,7 +85,7 @@ class AutonomousDispatch:
                 current['stage'] = 'Reported'
                 self.calls[target]['stage'] = 'Crew en route'
                 crew['call'] = target
-            self.record('Commander', f"{unit}: {'continue to' if target == cid else 'divert to'} {target}. {note}", "review", self.calls[target]["zone"])
+            self.record('Commander', f"{unit}: {'continue to' if target == cid else 'divert to'} {target}.", "review", self.calls[target]["zone"], reason=note)
 
     def situation(self):
         return dict(calls=list(self.calls.values()), units={a.agent_id: a.location for a in self.city.member3.fleet},
@@ -96,7 +103,8 @@ class AutonomousDispatch:
         task = f"Assign an ambulance, rescue team and bed for {patient.patient_id} at {patient.location} ({patient.priority.value})."
         i, note = await self.planner.choose(task, self.situation(), rows)
         row = rows[i]
-        self.record('Commander', f"{patient.patient_id}: request {row['ambulance']}, {row['rescue']}, {row['hospital']}. {note}", "plan", patient.location)
+        self.record('Commander', f"Send {row['rescue']} and {row['ambulance']} to help {patient.patient_id}.",
+                    "plan", patient.location, reason=note)
         return choices[i]
 
     async def dispatch_crews(self):
@@ -112,7 +120,8 @@ class AutonomousDispatch:
             row = rows[i]
             self.crews[row['unit']]['call'] = row['call']
             self.calls[row['call']]['stage'] = 'Crew en route'
-            self.record('Commander', f"{row['unit']} to {row['call']}. {note}", "dispatch", row["zone"])
+            self.record('Commander', f"{row['unit']} is on the way to {row['zone']}.",
+                        "dispatch", row["zone"], reason=note)
 
     def move_crews(self):
         agent = self.city.member2.agent
@@ -128,17 +137,17 @@ class AutonomousDispatch:
                 self.record(unit, f"Driving from {origin} to {crew['node']} for {cid}",
                             "travel", crew['node'], origin=origin)
                 if crew['node'] == c['zone']:
-                    self.record(unit, f"Arrived at {cid}", "arrival", c["zone"])
+                    self.record(unit, f"Arrived in {c['zone']}.", "arrival", c["zone"])
             elif c['stage'] == 'Crew en route':
                 agent.start_mitigation(cid, cid+'-H')
                 c['stage'] = 'Mitigating'
-                self.record(unit, f"Mitigation started at {cid}", "mitigate", c["zone"])
+                self.record(unit, f"{MITIGATION[c['kind']]} in {c['zone']}.", "mitigate", c["zone"])
             else:
                 agent.complete_mitigation(cid, cid+'-H')
                 agent.clear_zone(cid, c['zone'])
                 c['stage'] = 'Scene cleared'
                 crew['call'] = None
-                self.record(unit, f"{cid} cleared for rescue and ambulance entry", "clear", c["zone"])
+                self.record(unit, f"{c['zone']} is now safe for rescue teams and ambulances.", "clear", c["zone"])
 
     async def advance_mission(self, plan):
         city = self.city
@@ -157,14 +166,14 @@ class AutonomousDispatch:
                             "approach", destination, origin=loc)
             elif team.snapshot()['executing_commitment']:
                 await city.execution.complete_rescue(plan.plan_id)
-                self.record(team.agent_id, f"Extraction complete for {patient.patient_id}", "extracted", loc)
+                self.record(team.agent_id, f"{patient.patient_id} is out of danger and ready for pickup.", "extracted", loc)
             else:
                 await city.execution.begin_rescue(plan.plan_id)
-                self.record(team.agent_id, f"Starting extraction of {patient.patient_id}", "extract", loc)
+                self.record(team.agent_id, f"Helping {patient.patient_id} reach safety.", "extract", loc)
         phase = ambulance.phase
         if phase == TransportPhase.ASSIGNED:
             await city.execution.advance_vehicle(plan.plan_id, 'depart')
-            self.record(ambulance.agent_id, f"Departing for {patient.patient_id} at {patient.location}",
+            self.record(ambulance.agent_id, f"Heading to {patient.location} to pick up {patient.patient_id}.",
                         "depart", ambulance.location)
         elif phase in {TransportPhase.EN_ROUTE_TO_PICKUP, TransportPhase.TRANSPORTING}:
             pickup, transport = ambulance.remaining_route()
@@ -178,17 +187,17 @@ class AutonomousDispatch:
             else:
                 action = 'arrive_at_pickup' if phase == TransportPhase.EN_ROUTE_TO_PICKUP else 'arrive_at_hospital'
                 await city.execution.advance_vehicle(plan.plan_id, action)
-                self.record(ambulance.agent_id, f"Arrived at {ambulance.location} for {patient.patient_id}",
+                self.record(ambulance.agent_id, f"Arrived at {ambulance.location} for {patient.patient_id}.",
                             action, ambulance.location)
         elif phase == TransportPhase.AT_PICKUP and patient.ready_for_transport:
             await city.execution.advance_vehicle(plan.plan_id, 'load_patient')
-            self.record(ambulance.agent_id, f"Loaded {patient.patient_id} for {plan.hospital.agent_id}",
+            self.record(ambulance.agent_id, f"{patient.patient_id} is on board and heading to {plan.hospital.agent_id}.",
                         "load", ambulance.location)
         elif phase == TransportPhase.AT_HOSPITAL:
             result = await city.execution.complete_handover(plan.plan_id)
             if result.status != 'completed':
                 raise ValueError(f'Handover requires attention: {result.status}')
-            self.record(ambulance.agent_id, f'{patient.patient_id} admitted at {plan.hospital.agent_id}', 'admit', ambulance.location)
+            self.record(ambulance.agent_id, f'{plan.hospital.agent_id} has admitted {patient.patient_id}.', 'admit', ambulance.location)
         await self.city.flush()
 
     async def step(self):
@@ -196,10 +205,10 @@ class AutonomousDispatch:
             return
         self.tick += 1
         new_calls = self.publish_calls()
-        if self.tick == 2:
+        if self.tick == 1:
             a,b = self.district['closed']
             self.city.member3.road.close_road(a, b, two_way=True, case_id=next(iter(self.calls)))
-            self.record('Road control', f"{self.district['obstacle']} · {a} / {b} closed", "closure", b, origin=a)
+            self.record('Road control', f"{self.district['obstacle']}. The road between {a} and {b} is closed.", "closure", b, origin=a)
         await self.city.flush()
         await self.review_assignments(new_calls)
         await self.dispatch_crews()
@@ -224,19 +233,21 @@ class AutonomousDispatch:
                            for cid,p in waiting]
                 index, note = await self.planner.choose("Which waiting patient gets the next available response bundle?",
                                                         self.situation(), options)
-                self.record('Commander', f"{options[index]['patient']} gets the next assignment. {note}", "priority", waiting[index][1].location)
+                self.record('Commander', f"Help {options[index]['patient']} next ({options[index]['priority']} priority).",
+                            "priority", waiting[index][1].location, reason=note)
             cid, patient = waiting.pop(index)
             result = await self.commander.coordinate_patient(cid, patient.patient_id)
             await self.city.flush()
             if result.confirmed:
-                self.record('Dispatch', f'{result.plan.vehicle.agent_id} assigned to {patient.patient_id}; bed held at {result.plan.hospital.agent_id}',
+                self.record('Dispatch', f'{result.plan.hospital.agent_id} has reserved a bed for {patient.patient_id}.',
                             'reserve', result.plan.hospital.location)
             else:
-                self.record('Dispatch', f'{patient.patient_id} waiting: {result.reason}', 'waiting', patient.location)
+                self.record('Dispatch', f'{patient.patient_id} is waiting for a team and a hospital bed.',
+                            'waiting', patient.location, reason=result.reason)
         for incident in state.list_incidents():
             if (self.calls[incident.case_id]['stage'] != 'Complete'
                     and all(p.delivered for p in incident.patients)):
-                self.record('Dispatch', f"{incident.case_id} complete", "complete", incident.location)
+                self.record('Dispatch', f"All patients are in hospital. The response in {incident.location} is complete.", "complete", incident.location)
                 self.calls[incident.case_id]['stage'] = 'Complete'
         self.done = len(self.calls)==len(self.district['calls']) and all(p.delivered for p in self.city.patients())
 

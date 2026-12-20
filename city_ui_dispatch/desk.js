@@ -110,18 +110,13 @@ function drawMap(s) {
     background.height = el("map").height = Math.round(h * ratio);
     const bg = background.getContext("2d");
     bg.scale(ratio, ratio);
-    cityBlocks(bg, w, h, s.seed);
     points = {};
     for (const [n, [x, y]] of Object.entries(s.points)) {
-      const col = Math.round((x - 65) / 144),
-        row = Math.round((y - 50) / 96);
-      points[n] = portrait
-        ? [(w * (row + 0.5)) / 4, (h * (4 - col + 0.5)) / 5]
-        : [
-            (w * (col + 0.5)) / 5 + (x - 65 - col * 144) * 0.45,
-            (h * (row + 0.5)) / 4 + (y - 50 - row * 96) * 0.4,
-          ];
+      const col = ((x - 65) / 144 + 0.5) / 5;
+      const row = ((y - 50) / 96 + 0.5) / 4;
+      points[n] = portrait ? [w * row, h * (1 - col)] : [w * col, h * row];
     }
+    cityBlocks(bg, w, h, s.seed);
     streets(bg, s);
   }
   const ctx = el("map").getContext("2d");
@@ -257,7 +252,6 @@ function renderDetails(s) {
       top.append(
         badge,
         element("strong", "", types[c.kind][0] + " · " + zone(c.zone)),
-        element("small", "", c.id),
       );
       const total = c.priorities.length;
       button.append(
@@ -296,6 +290,10 @@ function renderDetails(s) {
         centerCall();
       };
       contents.push(button);
+      const closure = s.log.find((e) => e.kind === "closure" && e.node === c.zone);
+      if (closure) {
+        contents.push(element("p", "detour", readable(closure.text, s)));
+      }
     }
   } else {
     const rows =
@@ -351,17 +349,28 @@ function renderLog(s) {
   for (const event of s.log.slice(offset).reverse()) {
     const decision = event.actor === "Commander";
     if (onlyDecisions && !decision) continue;
+    // Individual street crossings are shown on the animated map.
+    if (event.kind === "travel" || event.kind === "approach") continue;
     const li = element("li", decision ? "decision" : ""),
       head = element("div");
     head.append(
       element(
         "b",
         "",
-        decision ? "AI Commander · " + s.model : readable(event.actor, s),
+        decision ? "AI Commander" : readable(event.actor, s),
       ),
       element("small", "", "Step " + event.tick),
     );
     li.append(head, element("p", "", readable(event.text, s)));
+    if (event.reason) {
+      const details = element("details");
+      details.append(
+        element("summary", "", decision ? "Why this decision?" : "More details"),
+        element("p", "", readable(event.reason, s)),
+      );
+      if (decision) details.append(element("small", "", "Model · " + s.model));
+      li.append(details);
+    }
     items.push(li);
   }
   if (update && log.children.length && !log.querySelector(".info")) {
@@ -443,10 +452,12 @@ function render() {
   controls();
   if (!s) return;
   if (!s.calls.some((c) => c.id === focusCall)) focusCall = null;
-  el("active").textContent = s.calls.filter(
-    (c) => c.stage !== "Complete",
-  ).length;
-  el("deployed").textContent = units(s).filter((u) => u.call).length;
+  const open = s.calls.filter((c) => c.stage !== "Complete").length;
+  const deployed = units(s).filter((u) => u.call).length;
+  el("active").textContent = open;
+  el("incidentLabel").textContent = open === 1 ? "Open incident" : "Open incidents";
+  el("deployed").textContent = deployed;
+  el("unitLabel").textContent = deployed === 1 ? "Unit deployed" : "Units deployed";
   el("count").textContent = s.delivered + " / " + s.reported;
   drawMap(s);
   renderDetails(s);

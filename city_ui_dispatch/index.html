@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Disaster Commander · Response simulation</title>
-    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=5" />
-    <script defer src="/dispatch-assets/district.js?v=5"></script>
-    <script defer src="/dispatch-assets/motion.js?v=5"></script>
-    <script defer src="/dispatch-assets/desk.js?v=5"></script>
-    <script defer src="/dispatch-assets/effects.js?v=5"></script>
+    <link rel="stylesheet" href="/dispatch-assets/desk.css?v=6" />
+    <script defer src="/dispatch-assets/district.js?v=6"></script>
+    <script defer src="/dispatch-assets/motion.js?v=6"></script>
+    <script defer src="/dispatch-assets/desk.js?v=6"></script>
+    <script defer src="/dispatch-assets/effects.js?v=6"></script>
   </head>
   <body>
     <header>
@@ -20,10 +20,10 @@
       </div>
       <div class="stats">
         <div>
-          <i data-icon="Siren"></i><b id="active">—</b> Active incidents
+          <i data-icon="Siren"></i><b id="active">—</b><span id="incidentLabel">Open incident</span>
         </div>
         <div>
-          <i data-icon="Ambulance"></i><b id="deployed">—</b> Units deployed
+          <i data-icon="Ambulance"></i><b id="deployed">—</b><span id="unitLabel">Units deployed</span>
         </div>
         <div>
           <i data-icon="Users"></i><b id="count">—</b> Patients delivered
@@ -124,7 +124,7 @@
       </section>
       <aside>
         <nav aria-label="Response details">
-          <button data-panel="calls" aria-pressed="true">Incidents</button
+          <button data-panel="calls" aria-pressed="true">Incident</button
           ><button data-panel="units" aria-pressed="false">Units</button
           ><button data-panel="beds" aria-pressed="false">Hospitals</button>
         </nav>
