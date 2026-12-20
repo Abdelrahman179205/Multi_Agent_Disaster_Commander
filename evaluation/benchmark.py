@@ -1,287 +1,316 @@
-"""Compare initial planning with a nearest-choice baseline and measure recovery.
+"""Team 3 evaluation on the real agents, in simulated minutes.
 
-Run from the repository root: python -m evaluation.benchmark --trials 20
+    python -m evaluation.benchmark              all experiments, rules as the planner (minutes)
+    python -m evaluation.benchmark --llm 10     the same Commander with the local LLM (needs Ollama)
+
+Every policy gets the same seed: the same map, patients, service times and mid-run
+events. Seeds 0-40000 were used while building. The reported seeds start at 40001.
 """
 import argparse
 import asyncio
 import csv
 import json
-import math
 import platform
-import statistics
-from dataclasses import asdict, dataclass
+import subprocess
+from collections import Counter
+from datetime import datetime
 from pathlib import Path
-from time import perf_counter
+from statistics import mean, median
 
-from common.enums import AgentStatus, AgentType, HazardStatus, TaskStatus
+from commander.llm_dispatch import GuardedPlanner, RulePlanner
 from commander.trace import EventType
-from tests.test_decision import setup, CASE, PATIENT
-from tests.test_replanning import prepare, close_pickup, update
-from tests.test_communication_integration import IntegratedMockAgent
+from evaluation.nearest_dispatch import NearestDispatch
+from simulation.autonomous_dispatch import EARLIER, REVISED, AutonomousDispatch, Policy
+from simulation.generated_district import generate
+from simulation.scenario import EVENT_SETS, schedule, with_hospital, with_patients
 
-VEHICLES = ("AMB-01", "AMB-02")
-HOSPITALS = ("HOSP-01", "HOSP-02")
-PICKUP = {"AMB-01": 4.0, "AMB-02": 9.0}
-TRANSPORT = {
-    ("AMB-01", "HOSP-01"): 16.0,
-    ("AMB-01", "HOSP-02"): 18.0,
-    ("AMB-02", "HOSP-01"): 6.0,
-    ("AMB-02", "HOSP-02"): 7.0,
-}
-EXTRACTION = 10.0
-
-
-@dataclass(frozen=True)
-class Scenario:
-    name: str
-    safe: bool = True
-    full: tuple[str, ...] = ()
-    failed: tuple[str, ...] = ()
-    closed: tuple[str, ...] = ()  # vehicles whose direct pickup edge is closed
+OUT = Path(__file__).resolve().parent / "results" / "dispatch"
+FIRST_SEED = 40001
+MIXES = list(EVENT_SETS)
+ABLATION = [
+    REVISED,
+    Policy("without staging", staging=False),
+    Policy("without total-time ranking", total_time=False),
+    Policy("full replan instead of partial", partial_repair=False),
+    Policy("without recovery", recovery=False, partial_repair=False),
+    EARLIER,
+]
 
 
-SCENARIOS = (
-    Scenario("normal"),
-    Scenario("nearest_hospital_full", full=("HOSP-01",)),
-    Scenario("nearest_pickup_closed", closed=("AMB-01",)),
-    Scenario("nearest_ambulance_failed", failed=("AMB-01",)),
-    Scenario("unsafe_scene", safe=False),
-    Scenario("all_hospitals_full", full=HOSPITALS),
-    Scenario("all_pickups_closed", closed=VEHICLES),
-)
-DISRUPTIONS = ("road_closed", "reservation_revoked", "ambulance_failed", "unsafe_scene", "release_failed")
-
-
-def eta(vehicle, hospital):
-    return max(EXTRACTION, PICKUP[vehicle]) + TRANSPORT[vehicle, hospital]
-
-
-def oracle_violations(scenario, vehicle, hospital):
-    """Independent fixture-level feasibility oracle, not Commander code."""
-    reasons = []
-    if not scenario.safe:
-        reasons.append("unsafe_scene")
-    if vehicle in scenario.failed:
-        reasons.append("ambulance_failed")
-    if hospital in scenario.full:
-        reasons.append("hospital_full")
-    if vehicle in scenario.closed:
-        reasons.append("pickup_closed")
-    return reasons
-
-
-def nearest_baseline(scenario):
-    """Select nearest ambulance, then nearest hospital, without constraint checks.
-
-    The oracle evaluates the selected pair afterwards; no resources are reserved.
-    """
-    vehicle = min(VEHICLES, key=lambda v: (PICKUP[v], v))
-    hospital = min(HOSPITALS, key=lambda h: (TRANSPORT[vehicle, h], h))
-    return vehicle, hospital, oracle_violations(scenario, vehicle, hospital)
-
-
-def feasible_pairs(scenario):
-    return [(v, h) for v in VEHICLES for h in HOSPITALS
-            if not oracle_violations(scenario, v, h)]
-
-
-async def configure(scenario):
-    commander = setup()
-    road = commander.registry.get("ROAD-01")
-    original = road.handle_message
-
-    async def fixture_routes(message):
-        response = await original(message)
-        proposal = response.payload.get("proposal")
-        if proposal is not None:
-            v, h = proposal["vehicle_id"], proposal["hospital_id"]
-            proposal["pickup_eta"] = PICKUP[v]
-            proposal["transport_eta"] = TRANSPORT[v, h]
-        return response
-
-    road.handle_message = fixture_routes
-    for hospital in scenario.full:
-        commander.registry.get(hospital).offer_agent.mode = "full"
-    for vehicle in scenario.failed:
-        commander.update_agent_status(vehicle, AgentStatus.FAILED)
-    if not scenario.safe:
-        commander.update_hazard(CASE, HazardStatus.UNSAFE, [])
-    for vehicle in scenario.closed:
-        await commander.process_update(update(commander, "ROAD-01", "road_closed",
-                                             origin=f"STATION-{vehicle}", destination="ZONE-A"))
-    return commander
-
-
-async def evaluate_initial(scenario, trial=1):
-    commander = await configure(scenario)
-    bv, bh, violations = nearest_baseline(scenario)
-    possible = feasible_pairs(scenario)
-    start = perf_counter()
-    result = await commander.coordinate_patient(CASE, PATIENT)
-    elapsed = (perf_counter() - start) * 1000
-    plan = result.plan
-    if result.confirmed:
-        assert plan is not None
-        v, h = plan.vehicle.agent_id, plan.hospital.agent_id
-        assert not oracle_violations(scenario, v, h)
-        assert commander.state.has_full_commitment_bundle(plan.plan_id)
-        assert math.isclose(plan.estimated_total_eta, eta(v, h))
-        assert math.isclose(plan.estimated_total_eta, min(eta(*p) for p in possible))
-    else:
-        assert result.status == "blocked" and not possible
-        assert not result.unresolved_commitments
-    return {
-        "trial": trial, "scenario": scenario.name,
-        "feasible_pair_count": len(possible),
-        "baseline_vehicle": bv, "baseline_hospital": bh,
-        "baseline_feasible": not violations,
-        "baseline_violations": ";".join(violations),
-        "baseline_eta_minutes": eta(bv, bh) if not violations else None,
-        "commander_status": result.status,
-        "commander_vehicle": plan.vehicle.agent_id if plan else None,
-        "commander_hospital": plan.hospital.agent_id if plan else None,
-        "commander_eta_minutes": plan.estimated_total_eta if plan else None,
-        "commander_reason": result.reason,
-        "coordination_ms": elapsed,
-        "attempted_plans": len(result.attempted_plan_ids),
-        "plan_rejected_events": len(commander.trace.list_events(event_type=EventType.PLAN_REJECTED)),
-        "unresolved_commitments": len(result.unresolved_commitments),
-        "patient_delivered": commander.state.get_patient(CASE, PATIENT).delivered,
-    }
-
-
-async def evaluate_disruption(kind, trial=1):
-    commander, old = await prepare()
-    if kind in {"road_closed", "release_failed"}:
-        if kind == "release_failed":
-            commander.registry.get(old.vehicle.agent_id).commitment_agent.mode = "release_refused"
-        message = close_pickup(commander, old)
-    elif kind == "reservation_revoked":
-        hospital = commander.registry.get(old.hospital.agent_id)
-        hospital.offer_agent.mode = "full"
-        reservation = next(c.reservation_id for c in commander.state.list_commitments(old.plan_id)
-                           if c.agent_id == hospital.agent_id)
-        message = update(commander, hospital.agent_id, kind, plan=old, reservation_id=reservation)
-    elif kind == "ambulance_failed":
-        message = update(commander, old.vehicle.agent_id, "agent_status", status="failed")
-    elif kind == "unsafe_scene":
-        commander.register_agent(IntegratedMockAgent("MIT-01", AgentType.INCIDENT_MITIGATION))
-        message = update(commander, "MIT-01", "hazard_changed", hazard_status="unsafe", safe_zones=[])
-    else:
-        raise ValueError(f"Unknown disruption: {kind}")
-    start = perf_counter()
-    result, = await commander.process_update(message)
-    wall_ms = (perf_counter() - start) * 1000
-    expected = {"unsafe_scene": "blocked", "release_failed": "recovery_required"}.get(kind, "replanned")
-    assert result.status == expected
-    commitments = commander.state.list_commitments(old.plan_id)
-    assert commander.state.get_plan(old.plan_id).status == TaskStatus.FAILED
-    released = sum(c.status == "released" for c in commitments)
-    if result.status == "replanned":
-        assert released == len(commitments)
-        assert result.plan.plan_id != old.plan_id
-        assert commander.state.has_full_commitment_bundle(result.plan.plan_id)
-        assert not commander.decision.updates.violations(result.plan)
-        if kind in {"road_closed", "ambulance_failed"}:
-            assert result.plan.vehicle.agent_id != old.vehicle.agent_id
-        if kind == "reservation_revoked":
-            assert result.plan.hospital.agent_id != old.hospital.agent_id
-    elif kind == "release_failed":
-        assert result.unresolved_commitments and result.plan is None
-        assert commander.decision.commitments.is_quarantined(old.vehicle.agent_id)
-    else:
-        assert released == len(commitments) and result.plan is None
-    return {
-        "trial": trial, "scenario": kind, "status": result.status,
-        "expected_status": expected, "old_vehicle": old.vehicle.agent_id,
-        "old_hospital": old.hospital.agent_id,
-        "new_vehicle": result.plan.vehicle.agent_id if result.plan else None,
-        "new_hospital": result.plan.hospital.agent_id if result.plan else None,
-        "old_eta_minutes": old.estimated_total_eta,
-        "new_eta_minutes": result.plan.estimated_total_eta if result.plan else None,
-        "replanning_ms": result.elapsed_seconds * 1000,
-        "update_wall_ms": wall_ms,
-        "old_commitments": len(commitments), "old_released": released,
-        "unresolved_commitments": len(result.unresolved_commitments),
-        "reason": result.reason,
-    }
-
-
-def latency_stats(values):
+def p95(values):
     values = sorted(values)
-    if not values:
-        return None
-    return {"count": len(values), "mean_ms": statistics.mean(values),
-            "median_ms": statistics.median(values),
-            "p95_ms": values[math.ceil(0.95 * len(values)) - 1],
-            "min_ms": values[0], "max_ms": values[-1]}
+    return values[max(0, -(-95 * len(values) // 100) - 1)] if values else None
 
 
-def summarize(initial, disruptions):
-    paired = [r for r in initial if r["baseline_feasible"] and r["commander_status"] == "confirmed"]
-    possible = [r for r in initial if r["feasible_pair_count"] > 0]
-    return {
-        "initial_trials": len(initial),
-        "baseline_feasible_selections": sum(r["baseline_feasible"] for r in initial),
-        "baseline_infeasible_selections": sum(not r["baseline_feasible"] for r in initial),
-        "commander_confirmed": sum(r["commander_status"] == "confirmed" for r in initial),
-        "commander_blocked": sum(r["commander_status"] == "blocked" for r in initial),
-        "scenarios_with_feasible_pair_trials": len(possible),
-        "matched_feasible_trials": len(paired),
-        "paired_mean_baseline_eta_minutes": statistics.mean(r["baseline_eta_minutes"] for r in paired) if paired else None,
-        "paired_mean_commander_eta_minutes": statistics.mean(r["commander_eta_minutes"] for r in paired) if paired else None,
-        "coordination_latency": latency_stats([r["coordination_ms"] for r in initial]),
-        "disruption_trials": len(disruptions),
-        "correct_disruption_outcomes": sum(r["status"] == r["expected_status"] for r in disruptions),
-        "successful_replans": sum(r["status"] == "replanned" for r in disruptions),
-        "blocked_disruptions": sum(r["status"] == "blocked" for r in disruptions),
-        "recovery_required_disruptions": sum(r["status"] == "recovery_required" for r in disruptions),
-        "successful_replanning_latency": latency_stats([r["replanning_ms"] for r in disruptions if r["status"] == "replanned"]),
-        "per_disruption_latency": {name: latency_stats([r["replanning_ms"] for r in disruptions if r["scenario"] == name]) for name in DISRUPTIONS},
-    }
+def rounded(value, digits=1):
+    return None if value is None else round(value, digits)
 
 
-def write_csv(path, rows):
-    with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+def scenario(seed, mix=None):
+    """The event mix rotates with the seed, so every mix appears equally often."""
+    district = generate(seed)
+    mix = mix or MIXES[seed % len(MIXES)]
+    return district, mix, schedule(district, EVENT_SETS[mix])
+
+
+async def commander(district, events, policy=REVISED, planner=None):
+    run = AutonomousDispatch(planner or RulePlanner(), district=district, events=events, policy=policy,
+                             reply_timeout=0.25)
+    duplicates = 0
+    try:
+        while not run.done and not run.waiting_for_operator and run.tick < 400:
+            await run.step()
+            held = [(r.case_id, r.patient_id) for h in run.city.member4.hospitals
+                    for r in h.reservations.values() if r.state.value == "held"]
+            duplicates = max(duplicates, len(held) - len(set(held)))
+        return measure(run, duplicates), run
+    finally:
+        await run.city.close()
+
+
+def measure(run, duplicates=0):
+    trace = Counter(e.event_type for e in run.commander.trace._events)
+    outcomes = [o for d in run.disruptions for o in d["outcomes"]]
+    hospital_refusals = sum(
+        1 for e in run.commander.trace._events if e.event_type == EventType.COMMITMENT_UPDATED
+        and e.details.get("outcome") == "refused" and str(e.agent_id).startswith("HOSP"))
+    no_bed_offers = sum(
+        1 for e in run.commander.trace._events if e.event_type == EventType.PROPOSAL_RECEIVED
+        and e.details.get("proposal_type") == "HospitalProposal"
+        and not (e.details["proposal"]["suitable"] and e.details["proposal"]["available_beds"]))
+    minutes = [run.handed_over[p] - run.reported[p] for p in run.handed_over]
+    return dict(
+        patients=len(run.reported), handovers=len(minutes), unresolved=len(run.reported) - len(minutes),
+        minutes=minutes, end=max(run.handed_over.values(), default=run.clock.now),
+        safety_rejections=run.counts["safety_rejections"],
+        capacity_rejections=no_bed_offers + hospital_refusals,
+        violations=len(run.violations), duplicates=duplicates,
+        expired=run.counts["reservations_expired"], failed_reassignments=run.counts["failed_reassignments"],
+        replaced=run.counts["commitments_voided"], kept=run.counts["commitments_kept"],
+        affected=len(outcomes), recovered=sum(o["status"] in ("replaced", "rerouted") for o in outcomes),
+        replan_ms=[o["milliseconds"] for o in outcomes if o["milliseconds"] is not None],
+        replan_minutes=[o["minutes"] for o in outcomes if o["minutes"] is not None],
+        timeouts=sum("did not respond" in e.description for e in run.commander.trace._events
+                     if e.event_type == EventType.FAILURE),
+        messages=trace[EventType.MESSAGE_SENT] + trace[EventType.MESSAGE_RECEIVED])
+
+
+def baseline(district, events, staged):
+    r = NearestDispatch(district, events, staged=staged).run()
+    minutes = [r.handed_over[p] - r.reported[p] for p in r.handed_over]
+    return dict(patients=len(r.reported), handovers=len(minutes), unresolved=len(r.reported) - len(minutes),
+                minutes=minutes, end=max(r.handed_over.values(), default=0),
+                violations=r.unsafe_entries + r.turned_away, unsafe_entries=r.unsafe_entries,
+                turned_away=r.turned_away, closed_roads_met=r.closed_roads_met)
+
+
+def total(rows):
+    """Pool the rows of one policy."""
+    minutes = [m for r in rows for m in r["minutes"]]
+    hours = sum(r["end"] for r in rows) / 60
+    out = dict(incidents=len(rows), patients=sum(r["patients"] for r in rows),
+               handovers=sum(r["handovers"] for r in rows), unresolved=sum(r["unresolved"] for r in rows),
+               fully_resolved=sum(not r["unresolved"] for r in rows),
+               median_minutes=rounded(median(minutes)) if minutes else None, p95_minutes=rounded(p95(minutes)),
+               patients_per_hour=rounded(sum(r["handovers"] for r in rows) / hours, 2) if hours else None)
+    for key in ("safety_rejections", "capacity_rejections", "violations", "duplicates", "expired",
+                "failed_reassignments", "replaced", "kept", "affected", "recovered", "timeouts", "messages",
+                "unsafe_entries", "turned_away", "closed_roads_met"):
+        if key in rows[0]:
+            out[key] = sum(r[key] for r in rows)
+    if "replan_ms" in rows[0]:
+        out["replan_ms_p95"] = rounded(p95([x for r in rows for x in r["replan_ms"]]))
+        out["replan_minutes_p95"] = rounded(p95([x for r in rows for x in r["replan_minutes"]]))
+    return out
+
+
+async def accuracy(count):
+    rows = []
+    for seed in range(FIRST_SEED, FIRST_SEED + count):
+        district, mix, events = scenario(seed)
+        for policy in ABLATION:
+            result, _ = await commander(district, events, policy)
+            rows.append(dict(seed=seed, events=mix, policy=policy.name, **result))
+        for staged in (True, False):
+            rows.append(dict(seed=seed, events=mix, policy="nearest, waits for safety" if staged else "nearest",
+                             **baseline(district, events, staged)))
+    return rows
+
+
+def paired(rows, one, two):
+    """Median difference on patients that both policies delivered for the same seed."""
+    a = {r["seed"]: r for r in rows if r["policy"] == one}
+    b = {r["seed"]: r for r in rows if r["policy"] == two}
+    change = [median(a[s]["minutes"]) - median(b[s]["minutes"]) for s in a
+              if not a[s]["unresolved"] and not b[s]["unresolved"]]
+    return dict(incidents=len(change), faster=sum(c < 0 for c in change), equal=sum(c == 0 for c in change),
+                slower=sum(c > 0 for c in change), mean_change=rounded(mean(change), 2) if change else None,
+                median_change=rounded(median(change), 2) if change else None)
+
+
+async def scalability(count):
+    rows = []
+    for added in (False, True):
+        for patients in (4, 12):
+            for seed in range(FIRST_SEED + 1000, FIRST_SEED + 1000 + count):
+                district = with_patients(generate(seed), patients)
+                if added:
+                    district = with_hospital(district, "HOSP-06", "Field Hospital", 6)
+                result, _ = await commander(district, schedule(district, EVENT_SETS["road_then_hospital"]))
+                rows.append(dict(seed=seed, hospitals=6 if added else 5, at_once=patients, **result))
+    return rows
+
+
+async def robustness(count):
+    """Bad input: a silent agent, an old bed count, a late reply, and no feasible plan."""
+    rows = []
+    for seed in range(FIRST_SEED + 2000, FIRST_SEED + 2000 + count):
+        district = generate(seed)
+        for kind in ("agent_silent", "stale_capacity"):
+            result, _ = await commander(district, schedule(district, [kind]))
+            rows.append(dict(seed=seed, case=kind, **result))
+        run = AutonomousDispatch(RulePlanner(), district=district, events=schedule(district, ["hospital_full"]),
+                                 reply_timeout=0.25)
+        refused = None
+        while not run.done and run.tick < 400 and not run.waiting_for_operator:
+            if refused is None and "late_reply" in run.available_actions():
+                event = await run.disrupt("late_reply")
+                refused = "refused" in event["text"] and not run.violations
+            await run.step()
+        rows.append(dict(seed=seed, case="late_reply", refused=refused, **measure(run)))
+        await run.city.close()
+        run = AutonomousDispatch(RulePlanner(), district=district, reply_timeout=0.25)
+        while not run.confirmed():
+            await run.step()
+        for h in run.city.member4.hospitals:
+            h.surge_beds = 0
+        await run.disrupt("all_hospitals_full")
+        await run.run()
+        blocked = measure(run)
+        waiting, stopped = len(run.unresolved), run.waiting_for_operator
+        await run.disrupt("restore_beds")
+        run.waiting_for_operator = run._idle_reported = False
+        await run.run()
+        rows.append(dict(seed=seed, case="no_feasible_plan", stopped_for_operator=stopped, kept_open=waiting,
+                         delivered_after_operator=len(run.handed_over), **blocked))
+        await run.city.close()
+    return rows
+
+
+async def worked_example():
+    """Criterion 3: a road closes after the bed was booked, then the hospital loses its beds."""
+    for seed in range(FIRST_SEED + 3000, FIRST_SEED + 3200):
+        district = generate(seed)
+        result, run = await commander(district, schedule(district, EVENT_SETS["road_then_hospital"]))
+        kinds = [d for d in run.disruptions if d["affected"]]
+        both = set.intersection(*(set(d["affected"]) for d in kinds)) if len(kinds) == 2 else set()
+        if both and not result["unresolved"]:
+            patient = sorted(both)[0]
+            return dict(seed=seed, patient=patient, disruptions=run.disruptions, log=run.log,
+                        messages=run.conversation(patient),
+                        conversation=run.patient_rows()[0].get("conversation"),
+                        handover=run.handed_over[patient], roads=district["roads"],
+                        hospitals=run.snapshot()["hospitals"],
+                        plans=[p.model_dump(mode="json") for p in run.commander.state.list_plans()
+                               if p.patient_id == patient])
+    raise RuntimeError("No example found")
+
+
+async def llm(count):
+    """The LLM and the rules direct the same Commander on the same seeds."""
+    planner = GuardedPlanner()
+    if not await planner.connect():
+        raise SystemExit(planner.error + " Start Ollama and pull a model first.")
+    rows = []
+    for n, seed in enumerate(range(FIRST_SEED + 4000, FIRST_SEED + 4000 + count), 1):
+        district, mix, events = scenario(seed)
+        for name, brain in (("llm", planner), ("rules", RulePlanner())):
+            result, run = await commander(district, events, planner=brain)
+            made = [e for e in run.log if e["actor"] == "Commander"]
+            llm_made = [e for e in made if e.get("source") == "llm"]
+            rows.append(dict(
+                seed=seed, events=mix, policy=name, model=planner.model if name == "llm" else "rules",
+                decisions=len(made), by_llm=len(llm_made), corrected=sum(bool(e.get("corrected")) for e in made),
+                seconds=[e["seconds"] for e in llm_made if e.get("seconds")], **result))
+        print(f"  {n}/{count} incidents", flush=True)
+    await planner.close()
+    table = {}
+    for name in ("llm", "rules"):
+        part = [r for r in rows if r["policy"] == name]
+        seconds = [s for r in part for s in r["seconds"]]
+        table[name] = {**total(part), "model": part[0]["model"], "decisions": sum(r["decisions"] for r in part),
+                       "by_llm": sum(r["by_llm"] for r in part), "corrected": sum(r["corrected"] for r in part),
+                       "seconds_median": rounded(median(seconds)) if seconds else None,
+                       "seconds_p95": rounded(p95(seconds)) if seconds else None}
+    return dict(info=info(), seeds=[FIRST_SEED + 4000, FIRST_SEED + 4000 + count - 1], table=table, rows=rows,
+                paired=paired(rows, "llm", "rules"))
+
+
+def info():
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                                check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = "not a git checkout"
+    return dict(date=datetime.now().strftime("%Y-%m-%d %H:%M"), commit=commit, python=platform.python_version(),
+                machine=platform.platform())
+
+
+def save(name, data):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(data, indent=1, default=str), encoding="utf-8")
+
+
+def save_csv(name, rows):
+    keys = list(dict.fromkeys(k for r in rows for k in r if not isinstance(r[k], list)))
+    with open(OUT / name, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, [*keys, "median_minutes"], extrasaction="ignore")
         writer.writeheader()
-        writer.writerows(rows)
+        for r in rows:
+            writer.writerow({**r, "median_minutes": rounded(median(r["minutes"])) if r["minutes"] else None})
 
 
-async def run(trials, output):
-    if trials < 1:
-        raise ValueError("trials must be positive")
-    initial, disruptions = [], []
-    # Warm up both paths once; exclude those measurements.
-    await evaluate_initial(SCENARIOS[0], 0)
-    await evaluate_disruption(DISRUPTIONS[0], 0)
-    for trial in range(1, trials + 1):
-        for scenario in SCENARIOS:
-            initial.append(await evaluate_initial(scenario, trial))
-        for kind in DISRUPTIONS:
-            disruptions.append(await evaluate_disruption(kind, trial))
-    summary = summarize(initial, disruptions)
-    summary.update({"trials_per_scenario": trials, "python": platform.python_version(),
-                    "platform": platform.platform(), "scope": "mock agents, initial planning only",
-                    "scenario_definitions": [asdict(s) for s in SCENARIOS]})
-    output.mkdir(parents=True, exist_ok=True)
-    write_csv(output / "initial_trials.csv", initial)
-    write_csv(output / "disruption_trials.csv", disruptions)
-    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    return summary
-
-
-def main():
+async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trials", type=int, default=20)
-    parser.add_argument("--output", type=Path, default=Path("evaluation/results"))
+    parser.add_argument("--seeds", type=int, default=90, help="incidents in the accuracy experiment")
+    parser.add_argument("--llm", type=int, metavar="N", help="only compare the LLM with the rules on N incidents")
     args = parser.parse_args()
-    if args.trials < 1:
-        parser.error("--trials must be positive")
-    summary = asyncio.run(run(args.trials, args.output))
-    print(json.dumps(summary, indent=2))
-    print(f"Results saved to {args.output.resolve()}")
+    if args.llm:
+        result = await llm(args.llm)
+        save("llm.json", result)
+        save_csv("llm_trials.csv", result["rows"])
+    else:
+        rows = await accuracy(args.seeds)
+        policies = list(dict.fromkeys(r["policy"] for r in rows))
+        by_event = {mix: {p: total([r for r in rows if r["policy"] == p and r["events"] == mix])
+                          for p in ("revised", "earlier", "nearest, waits for safety", "nearest")}
+                    for mix in MIXES if any(r["events"] == mix for r in rows)}
+        best = min((r for r in rows if r["policy"] == "revised" and not r["unresolved"]),
+                   key=lambda r: (median(r["minutes"]), r["seed"]))
+        scale = await scalability(20)
+        hard = await robustness(10)
+        save("summary.json", dict(
+            info=info(), seeds=[FIRST_SEED, FIRST_SEED + args.seeds - 1],
+            accuracy={p: total([r for r in rows if r["policy"] == p]) for p in policies}, by_event=by_event,
+            paired={p: paired(rows, "revised", p) for p in policies if p != "revised"},
+            best={k: best[k] for k in ("seed", "events", "patients", "minutes")},
+            failed=[dict(seed=r["seed"], events=r["events"], policy=r["policy"], unresolved=r["unresolved"])
+                    for r in rows if r["unresolved"]],
+            scalability=[dict(hospitals=h, at_once=n, **total(
+                [r for r in scale if r["hospitals"] == h and r["at_once"] == n])) for h in (5, 6) for n in (4, 12)],
+            robustness={c: {**total([r for r in hard if r["case"] == c]),
+                            **{k: sum(bool(r.get(k)) if k != "kept_open" and k != "delivered_after_operator"
+                                      else r.get(k, 0) for r in hard if r["case"] == c)
+                               for k in ("refused", "stopped_for_operator", "kept_open", "delivered_after_operator")}}
+                        for c in ("agent_silent", "stale_capacity", "late_reply", "no_feasible_plan")}))
+        save_csv("accuracy_trials.csv", rows)
+        save_csv("scalability_trials.csv", scale)
+        save_csv("robustness_trials.csv", hard)
+        save("example.json", await worked_example())
+    from evaluation.report import write
+    write()
+    print("Results:", OUT / "RESULTS.md")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

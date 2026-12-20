@@ -297,10 +297,7 @@ class AutonomousDispatch:
         """Observe, reason and plan. The plan sets the crew, the order and the backup."""
         call = self.calls[cid]
         zone = call['zone']
-        people = [p for p in self.commander.state.get_incident(cid).patients if not p.delivered
-                  and not any(x.patient_id == p.patient_id and x.case_id == cid for x in self.confirmed())]
-        if not people:
-            people = [p for p in self.commander.state.get_incident(cid).patients if not p.delivered]
+        people = [p for p in self.commander.state.get_incident(cid).patients if not p.delivered]
         if not people:
             return None
         crews = [dict(unit=u, eta=self.network.shortest_route(c['node'], zone).eta)

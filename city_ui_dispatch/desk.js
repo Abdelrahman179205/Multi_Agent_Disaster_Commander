@@ -26,7 +26,7 @@ const types = {
   flooding: ["Flooding", "Waves", "Clearing water"],
 };
 const zone = (id) => "Zone " + id.slice(-1),
-  hospital = (id) => "Hospital " + Number(id.slice(-2));
+  hospital = (id) => (id ? "Hospital " + Number(id.slice(-2)) : "");
 function unit(id) {
   const [type, n] = id.split("-");
   return (
@@ -448,9 +448,10 @@ async function showTalk(seed, id) {
   const data = await request("runs/" + seed + "/patients/" + id, "GET", true);
   const s = current();
   el("talkTitle").textContent = readable(id, s) + " · messages between agents";
-  const ids = [...new Set(data.messages.map((m) => m.conversation).filter(Boolean))];
+  const ids = [...new Set(data.messages.map((m) => m.conversation).filter((c) => c?.startsWith("CONV-")))];
+  data.messages = data.messages.filter((m) => m.act !== "request_for_proposals" || m.round === 2);
   el("talkInfo").textContent = data.messages.length
-    ? data.messages.length + " messages in " + ids.length + (ids.length === 1 ? " conversation." : " conversations.") + " Latest: " + ids.at(-1)
+    ? "Offers, bookings and cancellations for this patient. Conversation: " + ids.join(", ") + ". The requests for offers are hidden."
     : "No messages yet. The Commander asks for offers when the scene is safe.";
   const rows = data.messages.map((m) => {
     const line = element("div", "message " + m.act);
