@@ -94,7 +94,7 @@
       "rescue",
       "vehicle"
      ],
-     "milliseconds": 12.975697000001674,
+     "milliseconds": 12.948865999987902,
      "minutes": 0.0
     },
     {
@@ -109,7 +109,7 @@
       "rescue",
       "vehicle"
      ],
-     "milliseconds": 12.98488099973838,
+     "milliseconds": 12.885702000005494,
      "minutes": 0.0
     },
     {
@@ -124,7 +124,7 @@
       "rescue",
       "vehicle"
      ],
-     "milliseconds": 13.77805799984344,
+     "milliseconds": 12.717974000011623,
      "minutes": 0.0
     },
     {
@@ -139,7 +139,7 @@
       "rescue",
       "vehicle"
      ],
-     "milliseconds": 13.328200999694673,
+     "milliseconds": 12.442664000005266,
      "minutes": 0.0
     }
    ]
@@ -668,7 +668,7 @@
    "node": "LOCATION-HOSP-03",
    "vehicle": "AMB-01",
    "patient": "PAT-001",
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb"
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a"
   },
   {
    "tick": 7,
@@ -748,7 +748,7 @@
    "node": "LOCATION-HOSP-03",
    "vehicle": "AMB-02",
    "patient": "PAT-003",
-   "conversation": "CONV-383a0b8ba99940a483a7d2a5c767a869"
+   "conversation": "CONV-9b869236dc1543d790e5f801bec08a54"
   },
   {
    "tick": 7,
@@ -828,7 +828,7 @@
    "node": "LOCATION-HOSP-03",
    "vehicle": "AMB-03",
    "patient": "PAT-005",
-   "conversation": "CONV-926dcfba00764affa979621e6fd39522"
+   "conversation": "CONV-97a5c9296ee84147a82fb1c1517262b3"
   },
   {
    "tick": 7,
@@ -886,7 +886,7 @@
    "node": "LOCATION-HOSP-03",
    "vehicle": "AMB-04",
    "patient": "PAT-002",
-   "conversation": "CONV-b54b9a1b184e4aa3b82372c353ea0f88"
+   "conversation": "CONV-9a91aaec85044105a8e61189c1b82f58"
   },
   {
    "tick": 7,
@@ -1261,7 +1261,7 @@
    "vehicle": "AMB-01",
    "reason": "Replaced: bed, route. Kept: rescue team, ambulance.",
    "patient": "PAT-001",
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb"
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a"
   },
   {
    "tick": 9,
@@ -1309,7 +1309,7 @@
    "vehicle": "AMB-02",
    "reason": "Replaced: bed, route. Kept: rescue team, ambulance.",
    "patient": "PAT-003",
-   "conversation": "CONV-383a0b8ba99940a483a7d2a5c767a869"
+   "conversation": "CONV-9b869236dc1543d790e5f801bec08a54"
   },
   {
    "tick": 9,
@@ -1357,7 +1357,7 @@
    "vehicle": "AMB-03",
    "reason": "Replaced: bed, route. Kept: rescue team, ambulance.",
    "patient": "PAT-005",
-   "conversation": "CONV-926dcfba00764affa979621e6fd39522"
+   "conversation": "CONV-97a5c9296ee84147a82fb1c1517262b3"
   },
   {
    "tick": 9,
@@ -1405,7 +1405,7 @@
    "vehicle": "AMB-04",
    "reason": "Replaced: bed, route. Kept: rescue team, ambulance.",
    "patient": "PAT-002",
-   "conversation": "CONV-b54b9a1b184e4aa3b82372c353ea0f88"
+   "conversation": "CONV-9a91aaec85044105a8e61189c1b82f58"
   },
   {
    "tick": 9,
@@ -1798,7 +1798,7 @@
    "node": "LOCATION-HOSP-05",
    "vehicle": "AMB-01",
    "patient": "PAT-004",
-   "conversation": "CONV-c4c9a2bc4b2a4acca30ec0ebc1d63789"
+   "conversation": "CONV-125bde1bc7ad4f17a6202a7381bac5b6"
   },
   {
    "tick": 13,
@@ -2041,7 +2041,7 @@
   {
    "sequence": 27,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-01",
    "act": "request_for_proposals",
@@ -2052,12 +2052,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 28,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2068,12 +2069,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 30,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-02",
    "act": "request_for_proposals",
@@ -2084,12 +2086,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 31,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-02",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2100,12 +2103,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 33,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-03",
    "act": "request_for_proposals",
@@ -2116,12 +2120,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 34,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-03",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2132,12 +2137,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 36,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-04",
    "act": "request_for_proposals",
@@ -2148,12 +2154,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 37,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-04",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2164,12 +2171,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 39,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-05",
    "act": "request_for_proposals",
@@ -2180,12 +2188,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 40,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-05",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2196,12 +2205,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 42,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-06",
    "act": "request_for_proposals",
@@ -2212,12 +2222,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 43,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-06",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2228,12 +2239,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 45,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-01",
    "act": "request_for_proposals",
@@ -2244,12 +2256,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 46,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2260,12 +2273,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": "STATION-AMB-02",
    "usable": true
   },
   {
    "sequence": 48,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-02",
    "act": "request_for_proposals",
@@ -2276,12 +2290,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 49,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-02",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2292,12 +2307,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": "STATION-AMB-02",
    "usable": true
   },
   {
    "sequence": 51,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-03",
    "act": "request_for_proposals",
@@ -2308,12 +2324,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 52,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-03",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2324,12 +2341,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": "STATION-AMB-02",
    "usable": true
   },
   {
    "sequence": 54,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-04",
    "act": "request_for_proposals",
@@ -2340,12 +2358,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 55,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-04",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2356,12 +2375,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": "STATION-AMB-02",
    "usable": true
   },
   {
    "sequence": 57,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-01",
    "act": "request_for_proposals",
@@ -2372,12 +2392,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 58,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2388,12 +2409,13 @@
    "beds": 3,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-01",
    "usable": true
   },
   {
    "sequence": 60,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-02",
    "act": "request_for_proposals",
@@ -2404,12 +2426,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 61,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-02",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2420,12 +2443,13 @@
    "beds": 2,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-02",
    "usable": true
   },
   {
    "sequence": 63,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-03",
    "act": "request_for_proposals",
@@ -2436,12 +2460,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 64,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-03",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2452,12 +2477,13 @@
    "beds": 6,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-03",
    "usable": true
   },
   {
    "sequence": 66,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-04",
    "act": "request_for_proposals",
@@ -2468,12 +2494,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 67,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-04",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2484,12 +2511,13 @@
    "beds": 6,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-04",
    "usable": true
   },
   {
    "sequence": 69,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-05",
    "act": "request_for_proposals",
@@ -2500,12 +2528,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 70,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-05",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2516,12 +2545,13 @@
    "beds": 7,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-05",
    "usable": true
   },
   {
    "sequence": 72,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2532,12 +2562,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 73,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2548,12 +2579,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 75,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2564,12 +2596,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 76,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2580,12 +2613,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 78,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2596,12 +2630,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 79,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2612,12 +2647,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 81,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2628,12 +2664,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 82,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2644,12 +2681,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 84,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2660,12 +2698,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 85,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2676,12 +2715,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 87,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2692,12 +2732,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 88,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2708,12 +2749,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 90,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2724,12 +2766,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 91,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2740,12 +2783,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 93,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2756,12 +2800,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 94,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2772,12 +2817,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 96,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2788,12 +2834,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 97,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2804,12 +2851,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 99,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2820,12 +2868,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 100,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2836,12 +2885,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 102,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2852,12 +2902,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 103,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2868,12 +2919,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 105,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2884,12 +2936,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 106,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2900,12 +2953,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 108,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2916,12 +2970,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 109,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2932,12 +2987,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 111,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2948,12 +3004,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 112,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2964,12 +3021,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 114,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -2980,12 +3038,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 115,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -2996,12 +3055,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 117,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3012,12 +3072,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 118,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3028,12 +3089,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 120,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3044,12 +3106,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 121,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3060,12 +3123,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 123,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3076,12 +3140,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 124,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3092,12 +3157,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 126,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3108,12 +3174,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 127,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3124,12 +3191,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 129,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3140,12 +3208,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 130,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3156,12 +3225,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 133,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-03",
    "act": "accept",
@@ -3172,12 +3242,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 134,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-03",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3188,12 +3259,13 @@
    "beds": null,
    "reservation": "HOSP-03-BED-001",
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 136,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-01",
    "act": "accept",
@@ -3204,12 +3276,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 137,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3220,12 +3293,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 139,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-01",
    "act": "accept",
@@ -3236,12 +3310,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 140,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3252,12 +3327,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 142,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "accept",
@@ -3268,12 +3344,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 143,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3284,12 +3361,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 145,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": null,
    "act": "plan_confirmed",
@@ -3298,7 +3376,7 @@
   {
    "sequence": 146,
    "minute": 26.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "status_update",
@@ -3309,6 +3387,7 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
@@ -3325,12 +3404,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 487,
    "minute": 28.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "status_update",
@@ -3341,12 +3421,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 516,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-03",
    "receiver": "CMD-01",
    "act": "status_update",
@@ -3357,12 +3438,13 @@
    "beds": null,
    "reservation": "HOSP-03-BED-001",
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 517,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": null,
    "act": "replanning_started",
@@ -3371,7 +3453,7 @@
   {
    "sequence": 518,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-01",
    "act": "request_for_proposals",
@@ -3382,12 +3464,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 519,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3398,12 +3481,13 @@
    "beds": 3,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-01",
    "usable": true
   },
   {
    "sequence": 521,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-02",
    "act": "request_for_proposals",
@@ -3414,12 +3498,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 522,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-02",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3430,12 +3515,13 @@
    "beds": 2,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-02",
    "usable": true
   },
   {
    "sequence": 524,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-03",
    "act": "request_for_proposals",
@@ -3446,12 +3532,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 525,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-03",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3461,13 +3548,14 @@
    "eta": null,
    "beds": 0,
    "reservation": null,
-   "reason": null,
-   "usable": true
+   "reason": "no free bed: removed by the capacity check before ranking",
+   "location": "LOCATION-HOSP-03",
+   "usable": false
   },
   {
    "sequence": 527,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-04",
    "act": "request_for_proposals",
@@ -3478,12 +3566,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 528,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-04",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3494,12 +3583,13 @@
    "beds": 6,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-04",
    "usable": true
   },
   {
    "sequence": 530,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-05",
    "act": "request_for_proposals",
@@ -3510,12 +3600,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 531,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-05",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3526,12 +3617,13 @@
    "beds": 7,
    "reservation": null,
    "reason": null,
+   "location": "LOCATION-HOSP-05",
    "usable": true
   },
   {
    "sequence": 533,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3542,12 +3634,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 534,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3558,12 +3651,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 536,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3574,12 +3668,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 537,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3590,12 +3685,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 539,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3606,12 +3702,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 540,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3622,12 +3719,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 542,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "request_for_proposals",
@@ -3638,12 +3736,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 543,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "propose",
@@ -3654,12 +3753,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": true
   },
   {
    "sequence": 545,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-05",
    "act": "accept",
@@ -3670,12 +3770,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 546,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-05",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3686,12 +3787,13 @@
    "beds": null,
    "reservation": "HOSP-05-BED-001",
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 548,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "accept",
@@ -3702,12 +3804,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 549,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3718,12 +3821,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 551,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-01",
    "act": "inform",
@@ -3734,12 +3838,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 552,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3750,12 +3855,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 553,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-03",
    "act": "inform",
@@ -3766,12 +3872,13 @@
    "beds": null,
    "reservation": "HOSP-03-BED-001",
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 554,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-03",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3782,12 +3889,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 556,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "inform",
@@ -3798,12 +3906,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 557,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3814,12 +3923,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 559,
    "minute": 35.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": null,
    "act": "replanning_completed",
@@ -3828,7 +3938,7 @@
   {
    "sequence": 693,
    "minute": 38.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "status_update",
@@ -3839,12 +3949,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 728,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": null,
    "act": "patient_handover",
@@ -3853,7 +3964,7 @@
   {
    "sequence": 730,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "ROAD-01",
    "act": "inform",
@@ -3864,12 +3975,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 731,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "ROAD-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3880,12 +3992,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 733,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "HOSP-05",
    "act": "inform",
@@ -3896,12 +4009,13 @@
    "beds": null,
    "reservation": "HOSP-05-BED-001",
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 734,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "HOSP-05",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3912,12 +4026,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 736,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "AMB-01",
    "act": "inform",
@@ -3928,12 +4043,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 737,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "AMB-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3944,12 +4060,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 739,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "CMD-01",
    "receiver": "RES-01",
    "act": "inform",
@@ -3960,12 +4077,13 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
    "sequence": 740,
    "minute": 58.0,
-   "conversation": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "sender": "RES-01",
    "receiver": "CMD-01",
    "act": "accept",
@@ -3976,6 +4094,7 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   },
   {
@@ -3992,6 +4111,7 @@
    "beds": null,
    "reservation": null,
    "reason": null,
+   "location": null,
    "usable": null
   }
  ],
@@ -4148,34 +4268,34 @@
  ],
  "plans": [
   {
-   "plan_id": "3a068330-4d15-498e-804e-c1bb73befa40",
+   "plan_id": "fe5a5c8b-991e-432c-9ed5-bd142c8397c0",
    "case_id": "CALL-01",
    "patient_id": "PAT-001",
-   "conversation_id": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+   "conversation_id": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
    "rescue": {
-    "proposal_id": "6e2d2355-1b69-486b-a068-8d89f47af6ab",
+    "proposal_id": "54c55365-e4d5-4ae6-b41f-4f768eba5596",
     "case_id": "CALL-01",
     "patient_id": "PAT-001",
-    "conversation_id": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+    "conversation_id": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
     "agent_id": "RES-01",
     "ready": true,
     "extraction_eta": 10.0
    },
    "vehicle": {
-    "proposal_id": "eedbdb20-18ef-4263-bd75-82ef23e6df7d",
+    "proposal_id": "619e7e31-deea-4925-9ba5-c8481868d3ab",
     "case_id": "CALL-01",
     "patient_id": "PAT-001",
-    "conversation_id": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+    "conversation_id": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
     "agent_id": "AMB-01",
     "available": true,
     "location": "STATION-AMB-02",
     "capacity": 1
    },
    "route": {
-    "proposal_id": "3ce015d6-3116-4f1d-9da1-9887afde3d70",
+    "proposal_id": "f35bca14-aa0c-4798-bb8d-a4cdb2c023df",
     "case_id": "CALL-01",
     "patient_id": "PAT-001",
-    "conversation_id": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+    "conversation_id": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
     "agent_id": "ROAD-01",
     "vehicle_id": "AMB-01",
     "hospital_id": "HOSP-05",
@@ -4194,10 +4314,10 @@
     "feasible": true
    },
    "hospital": {
-    "proposal_id": "5c4440f9-f117-4b74-99e3-25e865103f5f",
+    "proposal_id": "2ba8859f-3393-4e06-b5cd-5ddb2b384a85",
     "case_id": "CALL-01",
     "patient_id": "PAT-001",
-    "conversation_id": "CONV-3611bd4c915c4fe4845bee8787bb33bb",
+    "conversation_id": "CONV-6b0d682a9e134437820a1d1ff3a00e3a",
     "agent_id": "HOSP-05",
     "available_beds": 7,
     "suitable": true,

@@ -30,6 +30,33 @@ def table(head, rows):
     return "\n".join(lines)
 
 
+
+def change_rows(before, after):
+    """Earlier and revised values with units and the change between them."""
+    def ch(x, y):
+        if x is None or y is None:
+            return "–"
+        if x == 0:
+            return "no change" if y == 0 else f"+{y}"
+        return f"{(y - x) / x * 100:+.1f}%"
+    spec = [("Incidents fully resolved", "incidents", "fully_resolved"),
+            ("Confirmed handovers", "patients", "handovers"),
+            ("Unresolved patients (failed handovers)", "patients", "unresolved"),
+            ("Violations executed", "count", "violations"),
+            ("Median report to handover", "simulated min", "median_minutes"),
+            ("95th percentile report to handover", "simulated min", "p95_minutes"),
+            ("Patients served", "per simulated hour", "patients_per_hour"),
+            ("Bookings affected by events", "count", "affected"),
+            ("Bookings recovered in the run", "count", "recovered"),
+            ("95th percentile time to a new feasible plan", "ms computing", "replan_ms_p95"),
+            ("95th percentile time to a new feasible plan", "simulated min", "replan_minutes_p95")]
+    rows = []
+    for name, unit, key in spec:
+        x, y = before.get(key), after.get(key)
+        rows.append([name, unit, "no replan" if x is None and key.startswith("replan") else cell(x),
+                     cell(y), ch(x, y) if not key.startswith("replan") else "–"])
+    return rows
+
 def write():
     s, ex, llm = load("summary.json"), load("example.json"), load("llm.json")
     out = ["# Results", ""]
@@ -80,6 +107,11 @@ def write():
                   [[p, f"{a[p]['handovers']} / {a[p]['patients']}", a[p]["median_minutes"], a[p]["p95_minutes"],
                     a[p]["replaced"], a[p]["kept"], a[p]["failed_reassignments"], a[p]["violations"]]
                    for p in a if p not in ("nearest", "nearest, waits for safety")]), "",
+            "### Earlier against revised policy, metric by metric", "",
+            f"Matched: same unseen seeds {s['seeds'][0]}–{s['seeds'][1]}, n = {a['revised']['incidents']} incidents, "
+            f"{a['revised']['patients']} patients per policy, run {s['info']['date']}. The earlier policy is the "
+            "Commander before staging, total-time ranking and in-run recovery were added.", "",
+            table(["Metric", "Unit", "Earlier", "Revised", "Change"], change_rows(a["earlier"], a["revised"])), "",
             "## 3. Scalability", "",
             "A sixth hospital is added in `config/dispatch.json` only. Road closes, then hospital loses its beds.", "",
             table(["Hospitals", "Patients at once", "Handovers", "Median min", "Patients per simulated hour",
@@ -116,6 +148,19 @@ def write():
                  f"stopped for the operator in {r['no_feasible_plan']['stopped_for_operator']}, "
                  f"{r['no_feasible_plan']['kept_open']} patients kept open, "
                  f"{r['no_feasible_plan']['delivered_after_operator']} delivered after beds reopened"]]), "",
+            "Per disrupted case (one case = one incident with a fault):", "",
+            table(["Fault", "Expired reservations per case", "Failed reassignments per case", "Timeouts per case"],
+                  [[name, cell(round(r[k]["expired"] / r[k]["incidents"], 2)),
+                    cell(round(r[k]["failed_reassignments"] / r[k]["incidents"], 2)),
+                    cell(round(r[k]["timeouts"] / r[k]["incidents"], 2))]
+                   for k, name in (("agent_silent", "Hospital stops answering"), ("stale_capacity", "Old bed count"),
+                                   ("late_reply", "Late reply for a cancelled bed"),
+                                   ("no_feasible_plan", "No feasible plan"))]), "",
+            f"Main run, revised Commander: {a['revised']['affected']} bookings were hit by an event; "
+            f"{a['revised']['expired']} reservations expired and {a['revised']['failed_reassignments']} first "
+            "reassignments failed and were repaired later "
+            f"({a['revised']['expired'] / a['revised']['affected']:.2f} and "
+            f"{a['revised']['failed_reassignments'] / a['revised']['affected']:.2f} per affected booking).", "",
         ]
     if ex:
         out += ["## 5. Worked example: road closes after booking, then the hospital loses its beds", "",
@@ -128,13 +173,34 @@ def write():
                                  ", ".join(o["replaced"]) or "–", cell(o["minutes"]),
                                  cell(round(o["milliseconds"], 1) if o["milliseconds"] else None)])
         out += [table(["Minute", "Event", "Result", "Kept", "Replaced", "Minutes to new plan", "Computing (ms)"],
-                      rows), "", "Messages about this patient:", ""]
+                      rows), ""]
+        # Every bid, grouped by negotiation round, so offers can be traced to the decision.
+        bids = [m for m in ex["messages"] if m["act"] in ("propose", "refuse")]
+        rounds = sorted({m["minute"] for m in bids})
+        for minute in rounds:
+            here = [m for m in bids if m["minute"] == minute]
+            out += [f"Bids received at minute {cell(minute)} (conversation `{here[0]['conversation']}`):", ""]
+            rows = []
+            for kind, label in (("RES", "Rescue"), ("AMB", "Ambulance"), ("HOSP", "Hospital")):
+                for m in here:
+                    if m["sender"].startswith(kind):
+                        detail = (f"ready in {cell(m['eta'])} min" if kind == "RES" and m.get("eta") is not None
+                                  else f"{m['beds']} free beds" if m.get("beds") is not None
+                                  else f"free at {m['location']}" if m.get("location") else "")
+                        rows.append([label, m["sender"], m["act"], detail or "–",
+                                     "yes" if m.get("usable") else "no", m.get("reason") or "–"])
+            routes = [m for m in here if m["sender"].startswith("ROAD")]
+            if routes:
+                rows.append(["Route", "ROAD-01", f"{sum(m['act'] == 'propose' for m in routes)} propose, "
+                             f"{sum(m['act'] == 'refuse' for m in routes)} refuse",
+                             "one route per ambulance and hospital pair", "–", "–"])
+            out += [table(["Role", "Agent", "Reply", "Offer", "Usable", "Reason"], rows), ""]
+        out += ["Commitments, redirects and releases:", ""]
         for m in ex["messages"]:
-            if m["act"] in ("propose", "refuse") and m["sender"].startswith(("RES", "AMB")):
+            if m["act"] in ("propose", "refuse", "request_for_proposals"):
                 continue
             out.append(f"- min {cell(m['minute'])} · {m['sender']} → {m['receiver'] or ''} · {m['act']}"
                        + (f" · {m['action']}" if m.get("action") else "")
-                       + (f" · round {m['round']}" if m.get("round") == 2 else "")
                        + (f" · {m['reason']}" if m.get("reason") else ""))
         out.append("")
     if llm:

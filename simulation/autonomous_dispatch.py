@@ -1401,6 +1401,12 @@ class AutonomousDispatch:
             payload = message.get("payload") or {}
             if e.event_type in (EventType.MESSAGE_SENT, EventType.MESSAGE_RECEIVED) and message:
                 proposal = payload.get("proposal") or {}
+                usable = proposal.get("ready", proposal.get("available", proposal.get("suitable", proposal.get("feasible"))))
+                excluded = None
+                if proposal.get("available_beds") is not None and proposal["available_beds"] < 1:
+                    usable, excluded = False, "no free bed: removed by the capacity check before ranking"
+                elif proposal.get("suitable") is False:
+                    excluded = "bed not suitable for this priority"
                 rows.append(dict(
                     sequence=e.sequence, minute=e.simulation_time, conversation=e.conversation_id,
                     sender=message["agent_id"], receiver=message["recipient_id"],
@@ -1408,8 +1414,8 @@ class AutonomousDispatch:
                     round=payload.get("round", 1) if message["message_type"] == "request_for_proposals" else None,
                     eta=message.get("eta"), beds=proposal.get("available_beds"),
                     reservation=payload.get("reservation_id"),
-                    reason=payload.get("reason"),
-                    usable=proposal.get("ready", proposal.get("available", proposal.get("suitable", proposal.get("feasible"))))))
+                    reason=payload.get("reason") or excluded, location=proposal.get("location"),
+                    usable=usable))
             elif e.event_type in (EventType.PLAN_REJECTED, EventType.PLAN_CONFIRMED, EventType.REPLANNING_STARTED,
                                   EventType.REPLANNING_COMPLETED, EventType.REPLANNING_FAILED, EventType.FAILURE,
                                   EventType.PATIENT_HANDOVER):

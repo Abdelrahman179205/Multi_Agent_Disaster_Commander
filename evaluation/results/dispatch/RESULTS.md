@@ -58,6 +58,24 @@ Each row switches off one rule of the revised Commander. Same seeds.
 | without recovery | 286 / 351 | 60 | 93 | 180 | 216 | 0 | 0 |
 | earlier | 286 / 351 | 70 | 104 | 180 | 220 | 0 | 0 |
 
+### Earlier against revised policy, metric by metric
+
+Matched: same unseen seeds 40001–40090, n = 90 incidents, 351 patients per policy, run 2026-12-20 22:54. The earlier policy is the Commander before staging, total-time ranking and in-run recovery were added.
+
+| Metric | Unit | Earlier | Revised | Change |
+|---|---|---|---|---|
+| Incidents fully resolved | incidents | 70 | 90 | +28.6% |
+| Confirmed handovers | patients | 286 | 351 | +22.7% |
+| Unresolved patients (failed handovers) | patients | 65 | 0 | -100.0% |
+| Violations executed | count | 0 | 0 | no change |
+| Median report to handover | simulated min | 70 | 60 | -14.3% |
+| 95th percentile report to handover | simulated min | 104 | 86 | -17.3% |
+| Patients served | per simulated hour | 2.39 | 3.18 | +33.1% |
+| Bookings affected by events | count | 162 | 161 | -0.6% |
+| Bookings recovered in the run | count | 55 | 126 | +129.1% |
+| 95th percentile time to a new feasible plan | ms computing | no replan | 15.1 | – |
+| 95th percentile time to a new feasible plan | simulated min | 0 | 0 | – |
+
 ## 3. Scalability
 
 A sixth hospital is added in `config/dispatch.json` only. Road closes, then hospital loses its beds.
@@ -78,6 +96,17 @@ A sixth hospital is added in `config/dispatch.json` only. Road closes, then hosp
 | Late reply for a cancelled bed | 10 | 39 / 39 | 0 | 51 | 31 | 0 | 0 | refused in 10 of 10 |
 | No feasible plan (every hospital full) | 10 | 0 / 39 | 0 | 965 | 36 | 0 | 0 | stopped for the operator in 10, 39 patients kept open, 39 delivered after beds reopened |
 
+Per disrupted case (one case = one incident with a fault):
+
+| Fault | Expired reservations per case | Failed reassignments per case | Timeouts per case |
+|---|---|---|---|
+| Hospital stops answering | 0 | 0 | 3.6 |
+| Old bed count | 0 | 0 | 0 |
+| Late reply for a cancelled bed | 3.1 | 0 | 0 |
+| No feasible plan | 3.6 | 0 | 0 |
+
+Main run, revised Commander: 161 bookings were hit by an event; 62 reservations expired and 5 first reassignments failed and were repaired later (0.39 and 0.03 per affected booking).
+
 ## 5. Worked example: road closes after booking, then the hospital loses its beds
 
 Seed 43001, patient PAT-001, handover at minute 58.
@@ -85,70 +114,42 @@ Seed 43001, patient PAT-001, handover at minute 58.
 | Minute | Event | Result | Kept | Replaced | Minutes to new plan | Computing (ms) |
 |---|---|---|---|---|---|---|
 | 32 | The road between ZONE-D and LOCATION-HOSP-03 is closed. | rerouted | hospital, rescue, vehicle, route | – | 0 | – |
-| 35 | HOSP-03 has lost its free beds. | replaced | rescue, vehicle | hospital, route | 0 | 13 |
+| 35 | HOSP-03 has lost its free beds. | replaced | rescue, vehicle | hospital, route | 0 | 12.9 |
 
-Messages about this patient:
+Bids received at minute 26 (conversation `CONV-6b0d682a9e134437820a1d1ff3a00e3a`):
 
-- min 26 · CMD-01 → RES-01 · request_for_proposals
-- min 26 · CMD-01 → RES-02 · request_for_proposals
-- min 26 · CMD-01 → RES-03 · request_for_proposals
-- min 26 · CMD-01 → RES-04 · request_for_proposals
-- min 26 · CMD-01 → RES-05 · request_for_proposals
-- min 26 · CMD-01 → RES-06 · request_for_proposals
-- min 26 · CMD-01 → AMB-01 · request_for_proposals
-- min 26 · CMD-01 → AMB-02 · request_for_proposals
-- min 26 · CMD-01 → AMB-03 · request_for_proposals
-- min 26 · CMD-01 → AMB-04 · request_for_proposals
-- min 26 · CMD-01 → HOSP-01 · request_for_proposals
-- min 26 · HOSP-01 → CMD-01 · propose
-- min 26 · CMD-01 → HOSP-02 · request_for_proposals
-- min 26 · HOSP-02 → CMD-01 · propose
-- min 26 · CMD-01 → HOSP-03 · request_for_proposals
-- min 26 · HOSP-03 → CMD-01 · propose
-- min 26 · CMD-01 → HOSP-04 · request_for_proposals
-- min 26 · HOSP-04 → CMD-01 · propose
-- min 26 · CMD-01 → HOSP-05 · request_for_proposals
-- min 26 · HOSP-05 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
-- min 26 · CMD-01 → ROAD-01 · request_for_proposals
-- min 26 · ROAD-01 → CMD-01 · propose
+| Role | Agent | Reply | Offer | Usable | Reason |
+|---|---|---|---|---|---|
+| Rescue | RES-01 | propose | ready in 10 min | yes | – |
+| Rescue | RES-02 | propose | ready in 11 min | yes | – |
+| Rescue | RES-03 | propose | ready in 12 min | yes | – |
+| Rescue | RES-04 | propose | ready in 13 min | yes | – |
+| Rescue | RES-05 | propose | ready in 14 min | yes | – |
+| Rescue | RES-06 | propose | ready in 15 min | yes | – |
+| Ambulance | AMB-01 | propose | free at STATION-AMB-02 | yes | – |
+| Ambulance | AMB-02 | propose | free at STATION-AMB-02 | yes | – |
+| Ambulance | AMB-03 | propose | free at STATION-AMB-02 | yes | – |
+| Ambulance | AMB-04 | propose | free at STATION-AMB-02 | yes | – |
+| Hospital | HOSP-01 | propose | 3 free beds | yes | – |
+| Hospital | HOSP-02 | propose | 2 free beds | yes | – |
+| Hospital | HOSP-03 | propose | 6 free beds | yes | – |
+| Hospital | HOSP-04 | propose | 6 free beds | yes | – |
+| Hospital | HOSP-05 | propose | 7 free beds | yes | – |
+| Route | ROAD-01 | 20 propose, 0 refuse | one route per ambulance and hospital pair | – | – |
+
+Bids received at minute 35 (conversation `CONV-6b0d682a9e134437820a1d1ff3a00e3a`):
+
+| Role | Agent | Reply | Offer | Usable | Reason |
+|---|---|---|---|---|---|
+| Hospital | HOSP-01 | propose | 3 free beds | yes | – |
+| Hospital | HOSP-02 | propose | 2 free beds | yes | – |
+| Hospital | HOSP-03 | propose | 0 free beds | no | no free bed: removed by the capacity check before ranking |
+| Hospital | HOSP-04 | propose | 6 free beds | yes | – |
+| Hospital | HOSP-05 | propose | 7 free beds | yes | – |
+| Route | ROAD-01 | 4 propose, 0 refuse | one route per ambulance and hospital pair | – | – |
+
+Commitments, redirects and releases:
+
 - min 26 · CMD-01 → HOSP-03 · accept · commit
 - min 26 · HOSP-03 → CMD-01 · accept · commit
 - min 26 · CMD-01 → RES-01 · accept · commit
@@ -163,24 +164,6 @@ Messages about this patient:
 - min 28 · RES-01 → CMD-01 · status_update · rescue_progress
 - min 35 · HOSP-03 → CMD-01 · status_update · reservation_revoked
 - min 35 · CMD-01 →  · replanning_started · HOSP-03 withdrew the bed
-- min 35 · CMD-01 → HOSP-01 · request_for_proposals
-- min 35 · HOSP-01 → CMD-01 · propose
-- min 35 · CMD-01 → HOSP-02 · request_for_proposals
-- min 35 · HOSP-02 → CMD-01 · propose
-- min 35 · CMD-01 → HOSP-03 · request_for_proposals
-- min 35 · HOSP-03 → CMD-01 · propose
-- min 35 · CMD-01 → HOSP-04 · request_for_proposals
-- min 35 · HOSP-04 → CMD-01 · propose
-- min 35 · CMD-01 → HOSP-05 · request_for_proposals
-- min 35 · HOSP-05 → CMD-01 · propose
-- min 35 · CMD-01 → ROAD-01 · request_for_proposals
-- min 35 · ROAD-01 → CMD-01 · propose
-- min 35 · CMD-01 → ROAD-01 · request_for_proposals
-- min 35 · ROAD-01 → CMD-01 · propose
-- min 35 · CMD-01 → ROAD-01 · request_for_proposals
-- min 35 · ROAD-01 → CMD-01 · propose
-- min 35 · CMD-01 → ROAD-01 · request_for_proposals
-- min 35 · ROAD-01 → CMD-01 · propose
 - min 35 · CMD-01 → HOSP-05 · accept · commit
 - min 35 · HOSP-05 → CMD-01 · accept · commit
 - min 35 · CMD-01 → ROAD-01 · accept · commit

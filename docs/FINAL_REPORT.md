@@ -139,10 +139,13 @@ without a single executed violation.
 
 ### 3.2 Decision strategy
 
-The worked example (section 3.3) shows each bid: six rescue offers, four
-ambulance offers, five hospital offers and one route per ambulance–hospital
-pair. Scene safety and capacity remove invalid offers before travel time
-ranks the rest. Local agents refuse what they cannot do. The Commander
+Section 5 of `RESULTS.md` lists every bid in the worked example: six rescue
+offers with extraction times (10–15 min), four ambulance offers, five
+hospital offers with free beds, and 20 route offers (one per ambulance and
+hospital pair). In the repair round at minute 35, HOSP-03 still answers but
+with 0 free beds, so the capacity check removes it before ranking; HOSP-05 is
+chosen among the remaining four by total minutes to handover. Scene safety
+and capacity remove invalid offers before travel time ranks the rest. Local agents refuse what they cannot do. The Commander
 commits only complete four-part bundles. The operator takes over when no
 feasible plan exists.
 
@@ -190,6 +193,20 @@ What each change does:
   of 2 minutes; faster in 51 of 90.
 - **Partial repair** keeps 144 more commitments than a full replan, and one
   patient that a full replan lost is delivered.
+
+**Earlier against revised, metric by metric** (same seeds, n = 90 incidents,
+351 patients, run 2026-12-20 22:54):
+
+| Metric | Unit | Earlier | Revised | Change |
+|---|---|---|---|---|
+| Incidents fully resolved | incidents | 70 | 90 | +28.6% |
+| Unresolved patients (failed handovers) | patients | 65 | 0 | −100% |
+| Violations executed | count | 0 | 0 | none |
+| Median report to handover | simulated min | 70 | 60 | −14.3% |
+| 95th percentile report to handover | simulated min | 104 | 86 | −17.3% |
+| Patients served | per simulated hour | 2.39 | 3.18 | +33.1% |
+| Bookings recovered during the run | count | 55 | 126 | +129% |
+| 95th percentile time to a new feasible plan | ms computing / sim. min | no replan | 15.1 / 0 | – |
 
 **Comparison with a dated prior run.** Ahmed's criteria run of 20 Dec 2026
 (`evaluation/results/final/RESULTS.md`, seeds 2001–2030, step-by-step mode,
@@ -244,9 +261,12 @@ hospital loses its beds; 20 seeds per row.
 | Late reply for a cancelled bed | 39 | 0 | 31 | 0 | 0 | Refused in 10 of 10 |
 | No feasible plan (every hospital full) | 0 → 39 | 0 | 36 | 0 | 0 | Stopped for the operator in 10 of 10; nothing dispatched; all 39 delivered after beds reopened |
 
-Per disrupted case across the main run: 62 expired reservations and 5 failed
-first reassignments for 161 affected bookings. Each of those 5 was repaired
-later, so no patient was left open.
+Per disrupted case: 3.6 timeouts per case when a hospital is silent,
+3.1 expired reservations per case in the late-reply test, 3.6 in the
+no-feasible-plan test, and 0 failed reassignments in every fault. In the
+main run, 161 bookings were hit by an event: 62 reservations expired
+(0.39 per affected booking) and 5 first reassignments failed (0.03), each
+repaired later, so no patient was left open.
 
 ### 3.9 The LLM against the rule planner
 
