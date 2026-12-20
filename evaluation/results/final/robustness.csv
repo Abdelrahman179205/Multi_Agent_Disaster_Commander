@@ -1,0 +1,31 @@
+seed,case,patients,silent_agent,timeouts,expired_reservations,reassigned,failed_reassignments,unresolved_preserved,late_reply,invariant_errors,stale_agent,commit_refused_by_hospital,admitted_at_stale_hospital,dispatch_on_invalid_information,rounds,confirmed_plans,transport_movements,case_still_open
+2001,withheld_reply,4,HOSP-02,1,1,4,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2001,stale_capacity,4,,,,4,0,0,,0,HOSP-02,1,0,0,,,,
+2001,no_feasible_plan,4,,,,,,4,,0,,,,,4,0,0,True
+2002,withheld_reply,4,HOSP-02,1,1,4,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2002,stale_capacity,4,,,,4,0,0,,0,HOSP-02,1,0,0,,,,
+2002,no_feasible_plan,4,,,,,,4,,0,,,,,4,0,0,True
+2003,withheld_reply,2,HOSP-02,1,1,2,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2003,stale_capacity,2,,,,2,0,0,,0,HOSP-02,1,0,0,,,,
+2003,no_feasible_plan,2,,,,,,2,,0,,,,,4,0,0,True
+2004,withheld_reply,4,HOSP-02,1,1,4,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2004,stale_capacity,4,,,,4,0,0,,0,HOSP-02,1,0,0,,,,
+2004,no_feasible_plan,4,,,,,,4,,0,,,,,4,0,0,True
+2005,withheld_reply,3,HOSP-02,1,1,3,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2005,stale_capacity,3,,,,3,0,0,,0,HOSP-02,1,0,0,,,,
+2005,no_feasible_plan,3,,,,,,3,,0,,,,,4,0,0,True
+2006,withheld_reply,4,HOSP-02,1,1,4,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2006,stale_capacity,4,,,,4,0,0,,0,HOSP-02,1,0,0,,,,
+2006,no_feasible_plan,4,,,,,,4,,0,,,,,4,0,0,True
+2007,withheld_reply,2,HOSP-02,1,1,2,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2007,stale_capacity,2,,,,2,0,0,,0,HOSP-02,1,0,0,,,,
+2007,no_feasible_plan,2,,,,,,2,,0,,,,,4,0,0,True
+2008,withheld_reply,2,HOSP-02,1,1,2,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2008,stale_capacity,2,,,,2,0,0,,0,HOSP-02,1,0,0,,,,
+2008,no_feasible_plan,2,,,,,,2,,0,,,,,4,0,0,True
+2009,withheld_reply,3,HOSP-02,1,1,3,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2009,stale_capacity,3,,,,3,0,0,,0,HOSP-02,1,0,0,,,,
+2009,no_feasible_plan,3,,,,,,3,,0,,,,,4,0,0,True
+2010,withheld_reply,2,HOSP-02,1,1,2,0,0,"{""reply"": ""refuse"", ""reason"": ""Commitment was released and cannot be re-activated"", ""beds_unchanged"": true}",0,,,,,,,,
+2010,stale_capacity,2,,,,2,0,0,,0,HOSP-02,1,0,0,,,,
+2010,no_feasible_plan,2,,,,,,2,,0,,,,,4,0,0,True

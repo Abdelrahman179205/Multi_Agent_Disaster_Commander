@@ -1,0 +1,5 @@
+configuration,concurrent_patients,trials,hospitals,roads,handovers,patients,unresolved,replans,replan_median_ms,replan_p95_ms,duplicate_reservations,patients_per_sim_hour,median_min_to_handover,executed_violations
+base (5 hospitals),3,10,5,34,30,30,0,20,31.62,47.36,0,3.098,56.0,0
+base (5 hospitals),12,10,5,34,120,120,0,20,29.7,38.35,0,3.277,128.0,0
+"configured (+HOSP-06, +2 roads)",3,10,6,36,30,30,0,30,31.88,47.57,0,3.023,56.5,0
+"configured (+HOSP-06, +2 roads)",12,10,6,36,120,120,0,40,31.57,32.19,0,3.631,123.5,0

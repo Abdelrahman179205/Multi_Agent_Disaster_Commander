@@ -61,6 +61,8 @@ class CompletedRescueValidator(ConstraintValidator):
 
 
 class MetroRanker(PlanRanker):
+    nearest_vehicle_tiebreak = True
+
     def __init__(self, validator, runtime):
         super().__init__(validator)
         self.runtime = runtime
@@ -76,17 +78,19 @@ class MetroRanker(PlanRanker):
             city.commander.state.get_patient(r.plan.case_id, r.plan.patient_id).priority)
             and r.plan.rescue.agent_id not in city.support_claims.values() and network.shortest_route(
             city.team_locations[r.plan.rescue.agent_id],
-            city.commander.state.get_patient(r.plan.case_id, r.plan.patient_id).location).feasible])
+            city.commander.state.get_patient(r.plan.case_id, r.plan.patient_id).location).feasible],
+            nearest_vehicle_tiebreak=self.nearest_vehicle_tiebreak)
 
 
 class ParallelCity(AuditedCommandCenter):
     max_patients = MAX_PATIENTS
 
-    def __init__(self, *, roads=ROADS, extra_hospitals=None):
+    def __init__(self, *, roads=ROADS, hospitals=HOSPITALS, extra_hospitals=None):
+        # Hospitals and roads are configuration: {id: (name, beds)} and
+        # (a, b, minutes) tuples. A new hospital needs at least one road.
+        self.hospital_config = {**dict(hospitals), **(extra_hospitals or {})}
+        hospital_locations = {hid: HOSPITAL_LOCATIONS.get(hid, f'LOCATION-{hid}') for hid in self.hospital_config}
         self.commander = c = Commander()
-        hospitals = {**HOSPITALS, **(extra_hospitals or {})}
-        hospital_locations = {**HOSPITAL_LOCATIONS,
-                              **{hid: f'LOCATION-{hid}' for hid in extra_hospitals or {}}}
         locations = LocationConfig(stations=STATIONS, hospitals=hospital_locations, zones=ZONES)
         network = RoadNetwork()
         for node in locations.all_locations:
@@ -97,7 +101,7 @@ class ParallelCity(AuditedCommandCenter):
         self.member2 = Member2Integration.create(c, guard=self.member3.guard)
         profiles = {hid: HospitalProfile(hospital_id=hid, location=hospital_locations[hid],
                                          total_beds=beds, urgent_reserve=0, name=name)
-                    for hid,(name,beds) in hospitals.items()}
+                    for hid,(name,beds) in self.hospital_config.items()}
         self.member4 = Member4Integration.create(c, locations=locations, profiles=profiles)
         # Four primary teams + two support teams. Every team is a real agent.
         self.teams = {}
@@ -574,7 +578,7 @@ class ParallelCity(AuditedCommandCenter):
         errors = super()._check_invariants()
         for h in self.member4.hospitals:
             try:
-                capacity_view(h.snapshot(), HOSPITALS[h.agent_id][1], in_service=h.in_service)
+                capacity_view(h.snapshot(), self.hospital_config[h.agent_id][1], in_service=h.in_service)
             except ValueError as exc:
                 errors.append(f'{h.agent_id}: {exc}')
             holds = [r for r in h.reservations.values() if r.state.value == 'held']
@@ -644,7 +648,7 @@ class ParallelCity(AuditedCommandCenter):
         # Do not rely on the old monitor alone in the diagnostic view.
         out['health'] = [{'plan_id':str(plan.plan_id),'reasons':list(self._health(plan).reasons)}
                          for plan in self.commander.state.list_plans() if plan.status == TaskStatus.CONFIRMED]
-        out['hospitals'] = [{**h.snapshot(), **capacity_view(h.snapshot(), HOSPITALS[h.agent_id][1], in_service=h.in_service)}
+        out['hospitals'] = [{**h.snapshot(), **capacity_view(h.snapshot(), self.hospital_config[h.agent_id][1], in_service=h.in_service)}
                             for h in self.member4.hospitals]
         out['admissions'] = [{'patient_id': a.patient_id, 'case_id': a.case_id,
                               'hospital_id': h.agent_id, 'hospital_name': h.name,

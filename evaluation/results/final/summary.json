@@ -1,0 +1,2525 @@
+{
+  "meta": {
+    "run_at_utc": "2026-12-20T18:20:12+00:00",
+    "git_commit": "c56c3b8",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "seeds": [
+      2001,
+      2030
+    ],
+    "trials_per_policy": 30,
+    "agent_timeout_s": 0.5,
+    "step_minutes": 2.0,
+    "prior_run": {
+      "date": "2026-12-01",
+      "commit": "4a624b9",
+      "source": "evaluation/results/summary.json (python -m evaluation.benchmark)"
+    },
+    "runtime_s": 423.2,
+    "quick": false
+  },
+  "accuracy_summary": {
+    "commander": {
+      "trials": 30,
+      "patients": 170,
+      "handovers": 170,
+      "handovers_per_patient": 1.0,
+      "unresolved": 0,
+      "incidents_fully_resolved": 30,
+      "median_min_to_handover": 73.25,
+      "mean_patients_per_sim_hour": 3.115,
+      "filtered_before_ranking_safety": 0,
+      "filtered_before_ranking_capacity": 0,
+      "filtered_before_ranking_route": 0,
+      "filtered_before_ranking_busy": 1626,
+      "dispatcher_rejections": 0,
+      "commitments_refused_by_agents": 5,
+      "executed_violations": 0,
+      "failed_handovers": 0,
+      "commit_requests_sent": 813,
+      "candidates_skipped_refused_offer": 55,
+      "replans": 32,
+      "replan_median_ms": 23.9,
+      "replan_p95_ms": 31.86,
+      "feasible_plan_decisions": 202,
+      "time_to_feasible_plan_median_s": 0.0328,
+      "time_to_feasible_plan_p95_s": 0.0802
+    },
+    "commander_v1": {
+      "trials": 30,
+      "patients": 170,
+      "handovers": 170,
+      "handovers_per_patient": 1.0,
+      "unresolved": 0,
+      "incidents_fully_resolved": 30,
+      "median_min_to_handover": 71.0,
+      "mean_patients_per_sim_hour": 3.127,
+      "filtered_before_ranking_safety": 0,
+      "filtered_before_ranking_capacity": 0,
+      "filtered_before_ranking_route": 0,
+      "filtered_before_ranking_busy": 1616,
+      "dispatcher_rejections": 0,
+      "commitments_refused_by_agents": 30,
+      "executed_violations": 0,
+      "failed_handovers": 0,
+      "commit_requests_sent": 838,
+      "candidates_skipped_refused_offer": 0,
+      "replans": 32,
+      "replan_median_ms": 27.25,
+      "replan_p95_ms": 34.73,
+      "feasible_plan_decisions": 202,
+      "time_to_feasible_plan_median_s": 0.0319,
+      "time_to_feasible_plan_p95_s": 0.0801
+    },
+    "nearest": {
+      "trials": 30,
+      "patients": 170,
+      "handovers": 170,
+      "handovers_per_patient": 1.0,
+      "unresolved": 0,
+      "incidents_fully_resolved": 30,
+      "median_min_to_handover": 73.25,
+      "mean_patients_per_sim_hour": 3.111,
+      "filtered_before_ranking_safety": 0,
+      "filtered_before_ranking_capacity": 0,
+      "filtered_before_ranking_route": 0,
+      "filtered_before_ranking_busy": 1644,
+      "dispatcher_rejections": 196,
+      "commitments_refused_by_agents": 5,
+      "executed_violations": 0,
+      "failed_handovers": 0,
+      "commit_requests_sent": 813,
+      "candidates_skipped_refused_offer": 0,
+      "replans": 37,
+      "replan_median_ms": 27.28,
+      "replan_p95_ms": 34.8,
+      "feasible_plan_decisions": 202,
+      "time_to_feasible_plan_median_s": 0.0327,
+      "time_to_feasible_plan_p95_s": 0.0803
+    }
+  },
+  "best_and_failed": {
+    "commander": {
+      "best_seed": 2026,
+      "failed_seeds": []
+    },
+    "commander_v1": {
+      "best_seed": 2026,
+      "failed_seeds": []
+    },
+    "nearest": {
+      "best_seed": 2026,
+      "failed_seeds": []
+    }
+  },
+  "dynamic_adjustment": {
+    "scenario": "seed 7: 4 patients (C/H/M/M), disruptions=close_road+hospital_full from round 5",
+    "episode": {
+      "seed": 7,
+      "policy": "commander",
+      "patients": 4,
+      "disruptions": "close_road+hospital_full",
+      "handovers": 4,
+      "handover_rate": 1.0,
+      "unresolved": 0,
+      "median_min_to_handover": 66.0,
+      "max_min_to_handover": 75.0,
+      "sim_minutes_total": 75.0,
+      "rounds": 22,
+      "patients_per_sim_hour": 3.2,
+      "replans": 2,
+      "replan_median_ms": 15.84,
+      "filtered_safety": 0,
+      "filtered_capacity": 0,
+      "filtered_route": 0,
+      "filtered_busy": 64,
+      "filtered_other": 0,
+      "dispatcher_rejections": 0,
+      "dispatcher_rejections_capacity": 0,
+      "dispatcher_rejections_safety": 0,
+      "dispatcher_rejections_route": 0,
+      "commitments_refused_by_agents": 0,
+      "commit_requests_sent": 24,
+      "candidates_skipped_refused_offer": 0,
+      "stale_offers_injected": 0,
+      "decisions": 6,
+      "decision_p95_ms": 69.55,
+      "executed_travel_without_bed": 0,
+      "executed_rescue_in_unsafe_zone": 0,
+      "executed_closed_road_used": 0,
+      "executed_over_capacity": 0,
+      "executed_duplicate_reservations": 0,
+      "executed_handover_without_bed": 0,
+      "executed_violations": 0,
+      "invariant_errors": 0,
+      "failed_handovers": 0
+    },
+    "events": [
+      {
+        "kind": "close_road",
+        "target": "PAT-001",
+        "affected": 1,
+        "recovered": true,
+        "rounds_to_feasible_plan": 1,
+        "sim_minutes_to_feasible_plan": 5.0,
+        "wall_ms_to_feasible_plan": 117.51,
+        "invalidated_commitments": 0,
+        "retained_commitments": 4,
+        "revised_routes": 1,
+        "fresh_offers": 0,
+        "details": [
+          {
+            "patient_id": "PAT-001",
+            "old_hospital": "HOSP-02",
+            "new_hospital": "HOSP-02",
+            "old_route": "STATION-AMB-01 > ZONE-A > ZONE-C > LOCATION-HOSP-02",
+            "new_route": "ZONE-B > ZONE-A > ZONE-C > LOCATION-HOSP-02",
+            "released": [],
+            "retained": [
+              "hospital:HOSP-02",
+              "rescue:RES-01",
+              "emergency_vehicle:AMB-01",
+              "road_traffic:ROAD-01"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "hospital_full",
+        "target": "PAT-001",
+        "affected": 2,
+        "recovered": true,
+        "rounds_to_feasible_plan": 1,
+        "sim_minutes_to_feasible_plan": 5.0,
+        "wall_ms_to_feasible_plan": 159.97,
+        "invalidated_commitments": 8,
+        "retained_commitments": 0,
+        "revised_routes": 2,
+        "fresh_offers": 32,
+        "details": [
+          {
+            "patient_id": "PAT-001",
+            "old_hospital": "HOSP-02",
+            "new_hospital": "HOSP-01",
+            "old_route": "ZONE-B > ZONE-A > ZONE-C > LOCATION-HOSP-02",
+            "new_route": "ZONE-B > ZONE-A > ZONE-C > LOCATION-HOSP-01",
+            "released": [
+              "hospital:HOSP-02",
+              "rescue:RES-01",
+              "emergency_vehicle:AMB-01",
+              "road_traffic:ROAD-01"
+            ],
+            "retained": []
+          },
+          {
+            "patient_id": "PAT-002",
+            "old_hospital": "HOSP-02",
+            "new_hospital": "HOSP-03",
+            "old_route": "ZONE-A > ZONE-C > LOCATION-HOSP-02",
+            "new_route": "ZONE-A > ZONE-C > LOCATION-HOSP-02 > ZONE-D > ZONE-F > LOCATION-HOSP-03",
+            "released": [
+              "hospital:HOSP-02",
+              "rescue:RES-02",
+              "emergency_vehicle:AMB-03",
+              "road_traffic:ROAD-01"
+            ],
+            "retained": []
+          }
+        ]
+      }
+    ]
+  },
+  "scalability": [
+    {
+      "configuration": "base (5 hospitals)",
+      "concurrent_patients": 3,
+      "trials": 10,
+      "hospitals": 5,
+      "roads": 34,
+      "handovers": 30,
+      "patients": 30,
+      "unresolved": 0,
+      "replans": 20,
+      "replan_median_ms": 31.62,
+      "replan_p95_ms": 47.36,
+      "duplicate_reservations": 0,
+      "patients_per_sim_hour": 3.098,
+      "median_min_to_handover": 56.0,
+      "executed_violations": 0
+    },
+    {
+      "configuration": "base (5 hospitals)",
+      "concurrent_patients": 12,
+      "trials": 10,
+      "hospitals": 5,
+      "roads": 34,
+      "handovers": 120,
+      "patients": 120,
+      "unresolved": 0,
+      "replans": 20,
+      "replan_median_ms": 29.7,
+      "replan_p95_ms": 38.35,
+      "duplicate_reservations": 0,
+      "patients_per_sim_hour": 3.277,
+      "median_min_to_handover": 128.0,
+      "executed_violations": 0
+    },
+    {
+      "configuration": "configured (+HOSP-06, +2 roads)",
+      "concurrent_patients": 3,
+      "trials": 10,
+      "hospitals": 6,
+      "roads": 36,
+      "handovers": 30,
+      "patients": 30,
+      "unresolved": 0,
+      "replans": 30,
+      "replan_median_ms": 31.88,
+      "replan_p95_ms": 47.57,
+      "duplicate_reservations": 0,
+      "patients_per_sim_hour": 3.023,
+      "median_min_to_handover": 56.5,
+      "executed_violations": 0
+    },
+    {
+      "configuration": "configured (+HOSP-06, +2 roads)",
+      "concurrent_patients": 12,
+      "trials": 10,
+      "hospitals": 6,
+      "roads": 36,
+      "handovers": 120,
+      "patients": 120,
+      "unresolved": 0,
+      "replans": 40,
+      "replan_median_ms": 31.57,
+      "replan_p95_ms": 32.19,
+      "duplicate_reservations": 0,
+      "patients_per_sim_hour": 3.631,
+      "median_min_to_handover": 123.5,
+      "executed_violations": 0
+    }
+  ],
+  "robustness": [
+    {
+      "seed": 2001,
+      "case": "withheld_reply",
+      "patients": 4,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2001,
+      "case": "stale_capacity",
+      "patients": 4,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2001,
+      "case": "no_feasible_plan",
+      "patients": 4,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 4,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2002,
+      "case": "withheld_reply",
+      "patients": 4,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2002,
+      "case": "stale_capacity",
+      "patients": 4,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2002,
+      "case": "no_feasible_plan",
+      "patients": 4,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 4,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2003,
+      "case": "withheld_reply",
+      "patients": 2,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2003,
+      "case": "stale_capacity",
+      "patients": 2,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2003,
+      "case": "no_feasible_plan",
+      "patients": 2,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 2,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2004,
+      "case": "withheld_reply",
+      "patients": 4,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2004,
+      "case": "stale_capacity",
+      "patients": 4,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2004,
+      "case": "no_feasible_plan",
+      "patients": 4,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 4,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2005,
+      "case": "withheld_reply",
+      "patients": 3,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 3,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2005,
+      "case": "stale_capacity",
+      "patients": 3,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 3,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2005,
+      "case": "no_feasible_plan",
+      "patients": 3,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 3,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2006,
+      "case": "withheld_reply",
+      "patients": 4,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2006,
+      "case": "stale_capacity",
+      "patients": 4,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 4,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2006,
+      "case": "no_feasible_plan",
+      "patients": 4,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 4,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2007,
+      "case": "withheld_reply",
+      "patients": 2,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2007,
+      "case": "stale_capacity",
+      "patients": 2,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2007,
+      "case": "no_feasible_plan",
+      "patients": 2,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 2,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2008,
+      "case": "withheld_reply",
+      "patients": 2,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2008,
+      "case": "stale_capacity",
+      "patients": 2,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2008,
+      "case": "no_feasible_plan",
+      "patients": 2,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 2,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2009,
+      "case": "withheld_reply",
+      "patients": 3,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 3,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2009,
+      "case": "stale_capacity",
+      "patients": 3,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 3,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2009,
+      "case": "no_feasible_plan",
+      "patients": 3,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 3,
+      "case_still_open": true,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2010,
+      "case": "withheld_reply",
+      "patients": 2,
+      "silent_agent": "HOSP-02",
+      "timeouts": 1,
+      "expired_reservations": 1,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "late_reply": {
+        "reply": "refuse",
+        "reason": "Commitment was released and cannot be re-activated",
+        "beds_unchanged": true
+      },
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2010,
+      "case": "stale_capacity",
+      "patients": 2,
+      "stale_agent": "HOSP-02",
+      "commit_refused_by_hospital": 1,
+      "admitted_at_stale_hospital": 0,
+      "dispatch_on_invalid_information": 0,
+      "reassigned": 2,
+      "failed_reassignments": 0,
+      "unresolved_preserved": 0,
+      "invariant_errors": 0
+    },
+    {
+      "seed": 2010,
+      "case": "no_feasible_plan",
+      "patients": 2,
+      "rounds": 4,
+      "confirmed_plans": 0,
+      "transport_movements": 0,
+      "unresolved_preserved": 2,
+      "case_still_open": true,
+      "invariant_errors": 0
+    }
+  ],
+  "communication_trace": {
+    "case_id": "CASE-001",
+    "patient_id": "PAT-001",
+    "conversation_id": "CONV-0badd0da7fe847b78c6a9e4db1f1c6d0",
+    "agents_in_conversation": [
+      "AMB-01",
+      "AMB-02",
+      "AMB-03",
+      "AMB-04",
+      "CMD-01",
+      "HOSP-01",
+      "HOSP-02",
+      "HOSP-03",
+      "HOSP-04",
+      "HOSP-05",
+      "RES-01",
+      "RES-02",
+      "RES-03",
+      "RES-04",
+      "RES-05",
+      "RES-06",
+      "ROAD-01"
+    ],
+    "plan": {
+      "rescue": "RES-01",
+      "vehicle": "AMB-01",
+      "route_agent": "ROAD-01",
+      "hospital": "HOSP-02",
+      "estimated_total_eta_min": 18.0
+    },
+    "road_graph_check": [
+      {
+        "from": "STATION-AMB-01",
+        "to": "ZONE-A",
+        "minutes": 4.0,
+        "edge_in_graph": true
+      },
+      {
+        "from": "ZONE-A",
+        "to": "ZONE-C",
+        "minutes": 5.0,
+        "edge_in_graph": true
+      },
+      {
+        "from": "ZONE-C",
+        "to": "LOCATION-HOSP-02",
+        "minutes": 3.0,
+        "edge_in_graph": true
+      }
+    ],
+    "simulated_minutes_to_handover": 36.0,
+    "bed_check": {
+      "hospital": "HOSP-02",
+      "admitted": [
+        "PAT-001"
+      ],
+      "occupied_beds": 1,
+      "total_beds": 2
+    },
+    "events": [
+      {
+        "seq": 25,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-01: request_for_proposals"
+      },
+      {
+        "seq": 26,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 27,
+        "event": "proposal_received",
+        "agent": "RES-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-01"
+      },
+      {
+        "seq": 28,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-02",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-02: request_for_proposals"
+      },
+      {
+        "seq": 29,
+        "event": "message_received",
+        "agent": "RES-02",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-02 -> CMD-01: propose"
+      },
+      {
+        "seq": 30,
+        "event": "proposal_received",
+        "agent": "RES-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-02"
+      },
+      {
+        "seq": 31,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-03",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-03: request_for_proposals"
+      },
+      {
+        "seq": 32,
+        "event": "message_received",
+        "agent": "RES-03",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-03 -> CMD-01: propose"
+      },
+      {
+        "seq": 33,
+        "event": "proposal_received",
+        "agent": "RES-03",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-03"
+      },
+      {
+        "seq": 34,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-04",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-04: request_for_proposals"
+      },
+      {
+        "seq": 35,
+        "event": "message_received",
+        "agent": "RES-04",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-04 -> CMD-01: propose"
+      },
+      {
+        "seq": 36,
+        "event": "proposal_received",
+        "agent": "RES-04",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-04"
+      },
+      {
+        "seq": 37,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-05",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-05: request_for_proposals"
+      },
+      {
+        "seq": 38,
+        "event": "message_received",
+        "agent": "RES-05",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-05 -> CMD-01: propose"
+      },
+      {
+        "seq": 39,
+        "event": "proposal_received",
+        "agent": "RES-05",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-05"
+      },
+      {
+        "seq": 40,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-06",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-06: request_for_proposals"
+      },
+      {
+        "seq": 41,
+        "event": "message_received",
+        "agent": "RES-06",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-06 -> CMD-01: propose"
+      },
+      {
+        "seq": 42,
+        "event": "proposal_received",
+        "agent": "RES-06",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from RES-06"
+      },
+      {
+        "seq": 43,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-01: request_for_proposals"
+      },
+      {
+        "seq": 44,
+        "event": "message_received",
+        "agent": "AMB-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 45,
+        "event": "proposal_received",
+        "agent": "AMB-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from AMB-01"
+      },
+      {
+        "seq": 46,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-02",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-02: request_for_proposals"
+      },
+      {
+        "seq": 47,
+        "event": "message_received",
+        "agent": "AMB-02",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-02 -> CMD-01: propose"
+      },
+      {
+        "seq": 48,
+        "event": "proposal_received",
+        "agent": "AMB-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from AMB-02"
+      },
+      {
+        "seq": 49,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-03",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-03: request_for_proposals"
+      },
+      {
+        "seq": 50,
+        "event": "message_received",
+        "agent": "AMB-03",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-03 -> CMD-01: propose"
+      },
+      {
+        "seq": 51,
+        "event": "proposal_received",
+        "agent": "AMB-03",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from AMB-03"
+      },
+      {
+        "seq": 52,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-04",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-04: request_for_proposals"
+      },
+      {
+        "seq": 53,
+        "event": "message_received",
+        "agent": "AMB-04",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-04 -> CMD-01: propose"
+      },
+      {
+        "seq": 54,
+        "event": "proposal_received",
+        "agent": "AMB-04",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from AMB-04"
+      },
+      {
+        "seq": 55,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-01: request_for_proposals"
+      },
+      {
+        "seq": 56,
+        "event": "message_received",
+        "agent": "HOSP-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 57,
+        "event": "proposal_received",
+        "agent": "HOSP-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from HOSP-01"
+      },
+      {
+        "seq": 58,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-02",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-02: request_for_proposals"
+      },
+      {
+        "seq": 59,
+        "event": "message_received",
+        "agent": "HOSP-02",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-02 -> CMD-01: propose"
+      },
+      {
+        "seq": 60,
+        "event": "proposal_received",
+        "agent": "HOSP-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from HOSP-02"
+      },
+      {
+        "seq": 61,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-03",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-03: request_for_proposals"
+      },
+      {
+        "seq": 62,
+        "event": "message_received",
+        "agent": "HOSP-03",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-03 -> CMD-01: propose"
+      },
+      {
+        "seq": 63,
+        "event": "proposal_received",
+        "agent": "HOSP-03",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from HOSP-03"
+      },
+      {
+        "seq": 64,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-04",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-04: request_for_proposals"
+      },
+      {
+        "seq": 65,
+        "event": "message_received",
+        "agent": "HOSP-04",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-04 -> CMD-01: propose"
+      },
+      {
+        "seq": 66,
+        "event": "proposal_received",
+        "agent": "HOSP-04",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from HOSP-04"
+      },
+      {
+        "seq": 67,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-05",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-05: request_for_proposals"
+      },
+      {
+        "seq": 68,
+        "event": "message_received",
+        "agent": "HOSP-05",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-05 -> CMD-01: propose"
+      },
+      {
+        "seq": 69,
+        "event": "proposal_received",
+        "agent": "HOSP-05",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from HOSP-05"
+      },
+      {
+        "seq": 70,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 71,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 72,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 73,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 74,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 75,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 76,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 77,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 78,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 79,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 80,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 81,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 82,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 83,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 84,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 85,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 86,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 87,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 88,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 89,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 90,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 91,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 92,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 93,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 94,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 95,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 96,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 97,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 98,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 99,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 100,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 101,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 102,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 103,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 104,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 105,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 106,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 107,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 108,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 109,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 110,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 111,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 112,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 113,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 114,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 115,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 116,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 117,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 118,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 119,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 120,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 121,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 122,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 123,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 124,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 125,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 126,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 127,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: request_for_proposals"
+      },
+      {
+        "seq": 128,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: propose"
+      },
+      {
+        "seq": 129,
+        "event": "proposal_received",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Received proposal from ROAD-01"
+      },
+      {
+        "seq": 130,
+        "event": "plan_selected",
+        "agent": "",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Ranked candidate selected for commitment"
+      },
+      {
+        "seq": 131,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-02",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-02: accept"
+      },
+      {
+        "seq": 132,
+        "event": "message_received",
+        "agent": "HOSP-02",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-02 -> CMD-01: accept"
+      },
+      {
+        "seq": 133,
+        "event": "commitment_updated",
+        "agent": "HOSP-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-02: commit -> accepted"
+      },
+      {
+        "seq": 134,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-01: accept"
+      },
+      {
+        "seq": 135,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 136,
+        "event": "commitment_updated",
+        "agent": "RES-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01: commit -> accepted"
+      },
+      {
+        "seq": 137,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-01: accept"
+      },
+      {
+        "seq": 138,
+        "event": "message_received",
+        "agent": "AMB-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 139,
+        "event": "commitment_updated",
+        "agent": "AMB-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-01: commit -> accepted"
+      },
+      {
+        "seq": 140,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: accept"
+      },
+      {
+        "seq": 141,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 142,
+        "event": "commitment_updated",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01: commit -> accepted"
+      },
+      {
+        "seq": 143,
+        "event": "plan_confirmed",
+        "agent": "",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "All required commitments accepted"
+      },
+      {
+        "seq": 144,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: status_update"
+      },
+      {
+        "seq": 152,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: status_update"
+      },
+      {
+        "seq": 156,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: status_update"
+      },
+      {
+        "seq": 158,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: status_update"
+      },
+      {
+        "seq": 168,
+        "event": "patient_handover",
+        "agent": "HOSP-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Hospital and ambulance handover confirmed"
+      },
+      {
+        "seq": 169,
+        "event": "plan_completed",
+        "agent": "",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "Patient delivered; commitment cleanup follows"
+      },
+      {
+        "seq": 170,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "ROAD-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> ROAD-01: inform"
+      },
+      {
+        "seq": 171,
+        "event": "message_received",
+        "agent": "ROAD-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 172,
+        "event": "commitment_updated",
+        "agent": "ROAD-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "ROAD-01: release -> released"
+      },
+      {
+        "seq": 173,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "AMB-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> AMB-01: inform"
+      },
+      {
+        "seq": 174,
+        "event": "message_received",
+        "agent": "AMB-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 175,
+        "event": "commitment_updated",
+        "agent": "AMB-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "AMB-01: release -> released"
+      },
+      {
+        "seq": 176,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "RES-01",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> RES-01: inform"
+      },
+      {
+        "seq": 177,
+        "event": "message_received",
+        "agent": "RES-01",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01 -> CMD-01: accept"
+      },
+      {
+        "seq": 178,
+        "event": "commitment_updated",
+        "agent": "RES-01",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "RES-01: release -> released"
+      },
+      {
+        "seq": 179,
+        "event": "message_sent",
+        "agent": "CMD-01",
+        "to": "HOSP-02",
+        "message_type": "",
+        "task": "",
+        "description": "CMD-01 -> HOSP-02: inform"
+      },
+      {
+        "seq": 180,
+        "event": "message_received",
+        "agent": "HOSP-02",
+        "to": "CMD-01",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-02 -> CMD-01: accept"
+      },
+      {
+        "seq": 181,
+        "event": "commitment_updated",
+        "agent": "HOSP-02",
+        "to": "",
+        "message_type": "",
+        "task": "",
+        "description": "HOSP-02: release -> released"
+      }
+    ]
+  },
+  "decision_strategy": {
+    "step_1_scene_unsafe": {
+      "blocked_reason": "Patient location is not cleared for rescue",
+      "offers": [],
+      "declined": [],
+      "candidates": 0,
+      "rejected_by_constraint": {},
+      "ranked_top5": [],
+      "ranked_count": 0
+    },
+    "step_2_safe_scene_HOSP01_full": {
+      "blocked_reason": null,
+      "offers": [
+        {
+          "bid": "rescue",
+          "agent": "RES-01",
+          "ready": true,
+          "extraction_eta": 10.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-02",
+          "ready": true,
+          "extraction_eta": 11.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-03",
+          "ready": true,
+          "extraction_eta": 12.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-04",
+          "ready": true,
+          "extraction_eta": 13.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-05",
+          "ready": true,
+          "extraction_eta": 14.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-06",
+          "ready": true,
+          "extraction_eta": 15.0
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-01",
+          "available": true,
+          "location": "STATION-AMB-01"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-02",
+          "available": true,
+          "location": "STATION-AMB-02"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-03",
+          "available": true,
+          "location": "STATION-AMB-03"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-04",
+          "available": true,
+          "location": "STATION-AMB-04"
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-02",
+          "pickup_eta": 4.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-03",
+          "pickup_eta": 4.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-04",
+          "pickup_eta": 4.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-05",
+          "pickup_eta": 4.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-02",
+          "pickup_eta": 8.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-03",
+          "pickup_eta": 8.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-04",
+          "pickup_eta": 8.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-05",
+          "pickup_eta": 8.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-02",
+          "pickup_eta": 5.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-03",
+          "pickup_eta": 5.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-04",
+          "pickup_eta": 5.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-05",
+          "pickup_eta": 5.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-02",
+          "pickup_eta": 17.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-03",
+          "pickup_eta": 17.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-04",
+          "pickup_eta": 17.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-05",
+          "pickup_eta": 17.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-01",
+          "available_beds": 0,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-02",
+          "available_beds": 2,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-03",
+          "available_beds": 6,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-04",
+          "available_beds": 6,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-05",
+          "available_beds": 7,
+          "suitable": true
+        }
+      ],
+      "declined": [],
+      "candidates": 96,
+      "rejected_by_constraint": {},
+      "ranked_top5": [
+        {
+          "rank": 1,
+          "rescue": "RES-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-02",
+          "pickup_eta": 4.0,
+          "transport_eta": 8.0,
+          "total_eta": 18.0
+        },
+        {
+          "rank": 2,
+          "rescue": "RES-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-02",
+          "pickup_eta": 5.0,
+          "transport_eta": 8.0,
+          "total_eta": 18.0
+        },
+        {
+          "rank": 3,
+          "rescue": "RES-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-02",
+          "pickup_eta": 8.0,
+          "transport_eta": 8.0,
+          "total_eta": 18.0
+        },
+        {
+          "rank": 4,
+          "rescue": "RES-02",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-02",
+          "pickup_eta": 4.0,
+          "transport_eta": 8.0,
+          "total_eta": 19.0
+        },
+        {
+          "rank": 5,
+          "rescue": "RES-02",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-02",
+          "pickup_eta": 5.0,
+          "transport_eta": 8.0,
+          "total_eta": 19.0
+        }
+      ],
+      "ranked_count": 96
+    },
+    "step_3_offers_then_gas_leak": {
+      "blocked_reason": null,
+      "offers": [
+        {
+          "bid": "rescue",
+          "agent": "RES-01",
+          "ready": true,
+          "extraction_eta": 10.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-02",
+          "ready": true,
+          "extraction_eta": 11.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-03",
+          "ready": true,
+          "extraction_eta": 12.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-04",
+          "ready": true,
+          "extraction_eta": 13.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-05",
+          "ready": true,
+          "extraction_eta": 14.0
+        },
+        {
+          "bid": "rescue",
+          "agent": "RES-06",
+          "ready": true,
+          "extraction_eta": 15.0
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-01",
+          "available": true,
+          "location": "STATION-AMB-01"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-02",
+          "available": true,
+          "location": "STATION-AMB-02"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-03",
+          "available": true,
+          "location": "STATION-AMB-03"
+        },
+        {
+          "bid": "vehicle",
+          "agent": "AMB-04",
+          "available": true,
+          "location": "STATION-AMB-04"
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-02",
+          "pickup_eta": 4.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-03",
+          "pickup_eta": 4.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-04",
+          "pickup_eta": 4.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-01",
+          "hospital": "HOSP-05",
+          "pickup_eta": 4.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-02",
+          "pickup_eta": 8.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-03",
+          "pickup_eta": 8.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-04",
+          "pickup_eta": 8.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-02",
+          "hospital": "HOSP-05",
+          "pickup_eta": 8.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-02",
+          "pickup_eta": 5.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-03",
+          "pickup_eta": 5.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-04",
+          "pickup_eta": 5.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-03",
+          "hospital": "HOSP-05",
+          "pickup_eta": 5.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-02",
+          "pickup_eta": 17.0,
+          "transport_eta": 8.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-03",
+          "pickup_eta": 17.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-04",
+          "pickup_eta": 17.0,
+          "transport_eta": 19.0
+        },
+        {
+          "bid": "route",
+          "agent": "ROAD-01",
+          "vehicle": "AMB-04",
+          "hospital": "HOSP-05",
+          "pickup_eta": 17.0,
+          "transport_eta": 20.0
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-01",
+          "available_beds": 0,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-02",
+          "available_beds": 2,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-03",
+          "available_beds": 6,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-04",
+          "available_beds": 6,
+          "suitable": true
+        },
+        {
+          "bid": "bed",
+          "agent": "HOSP-05",
+          "available_beds": 7,
+          "suitable": true
+        }
+      ],
+      "declined": [],
+      "candidates": 96,
+      "rejected_by_constraint": {
+        "unsafe_patient_location": 96
+      },
+      "ranked_top5": [],
+      "ranked_count": 0
+    }
+  }
+}
