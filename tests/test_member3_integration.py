@@ -230,7 +230,11 @@ async def test_failed_commitments_roll_back_member3_resources():
     for hospital in ("HOSP-01", "HOSP-02"):
         commander.registry.get(hospital).commitment_agent.mode = "refuse"
     result = await commander.coordinate_patient(CASE, PATIENT)
-    assert result.status == "blocked" and len(result.attempted_plan_ids) == 4
+    # Each hospital's offer is tried once: a refused offer is not sent again
+    # with the other ambulance (2 offers -> 2 attempts, not 4 combinations).
+    assert result.status == "blocked" and len(result.attempted_plan_ids) == 2
+    attempted = {commander.state.get_plan(pid).hospital.agent_id for pid in result.attempted_plan_ids}
+    assert attempted == {"HOSP-01", "HOSP-02"}
     # Hospital is committed first, so nothing of Member 3's was ever reserved.
     assert all(a.phase == TransportPhase.AVAILABLE and len(a.ledger) == 0 for a in member3.fleet)
     assert len(member3.road.ledger) == 0
